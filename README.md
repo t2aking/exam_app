@@ -1,34 +1,59 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# 資格試験 想定問題集アプリ
 
-## About Laravel
+情報処理技術者試験（基本情報・応用情報）、AWS / Azure / GCP、CCNA などの資格試験に向けた、自分用の想定問題集アプリです。
+問題は JSON ファイルで取り込み、分野を選んで解く・間違えた問題を復習する・苦手を優先して出題する、といった使い方を想定しています。
 
-Laravel for Go is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
+全体の方針と作業一覧は [#12](https://github.com/t2aking/exam_app/issues/12) を参照してください。
 
-- [Simple, fast routing engine](https://laravel.com/go/docs/routing).
-- Expressive [request validation](https://laravel.com/go/docs/validation).
-- Multiple back-ends for [session](https://laravel.com/go/docs/session) and [cache](https://laravel.com/go/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/go/docs/models).
-- Database agnostic [schema migrations](https://laravel.com/go/docs/migrations).
-- [Robust background job processing](https://laravel.com/go/docs/queues).
-- [Concurrent task management](https://laravel.com/go/docs/tasks).
-- [Durable, fault-tolerant workflows](https://laravel.com/go/docs/workflows).
-- [Real-time event broadcasting](https://laravel.com/go/docs/broadcasting).
-- Modern full-stack frontend integration with [Inertia](https://laravel.com/go/docs/inertia).
+## 技術構成
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- [Laravel for Go](https://laravel.com/go/docs)（`go.laravel.com` のバージョンは `go.mod` で固定）
+- Inertia + React + TypeScript + Tailwind CSS（スターターキット標準）
+- SQLite（DB ファイルは `storage/database.sqlite`）
+- 開発環境は Docker（Go 1.27 / Node.js 24 / Laravel CLI 入り）。Mac に Go や Laravel CLI を入れる必要はありません
 
-## Learning Laravel
+## 開発環境の立ち上げ
 
-Laravel for Go has extensive and thorough [documentation](https://laravel.com/go/docs), making it a breeze to get started with the framework. If you're new to Laravel for Go, start with the [installation guide](https://laravel.com/go/docs/installation).
+必要なもの: Docker Desktop
 
-## Code of Conduct
+```sh
+# 1. 環境変数ファイルを作る
+cp .env.example .env
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+# 2. イメージをビルドし、依存関係を入れる
+docker compose build
+docker compose run --rm app npm ci
 
-## Security Vulnerabilities
+# 3. アプリケーションキーを作り、DB を作る
+docker compose run --rm app laravel key:generate
+docker compose run --rm app laravel migrate
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+# 4. 開発サーバーを起動する（Go のサーバー・キューワーカー・Vite がまとめて起動）
+docker compose up
+```
 
-## License
+http://localhost:8000 を開くとアプリが表示されます。`.go` ファイルや `.env` を変更すると自動で再ビルドされ、フロントエンドの変更はホットリロードされます。
 
-Laravel for Go is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## よく使うコマンド
+
+コンテナ内でコマンドを実行します。開発サーバーを起動中なら `run --rm` の代わりに `exec` も使えます。
+
+| やりたいこと | コマンド |
+|---|---|
+| テスト | `docker compose run --rm app go test ./...` |
+| Go の静的チェック | `docker compose run --rm app go vet ./...` |
+| フロントの lint / 整形 / 型チェック | `docker compose run --rm app npm run check` |
+| マイグレーション | `docker compose run --rm app laravel migrate` |
+| ルート一覧 | `docker compose run --rm app laravel route:list` |
+| コマンド一覧 | `docker compose run --rm app laravel list` |
+| コンテナのシェルに入る | `docker compose run --rm app bash` |
+
+## データのバックアップ
+
+学習記録はすべて `storage/database.sqlite` に入っています。このファイルをコピーすればバックアップになります（Git の管理対象外です）。
+
+## Laravel Go の更新
+
+Laravel Go は 0.x のベータ版で、1.0 までに破壊的変更が入る可能性があります。更新するときは、同梱の `upgrade.md` を確認しながら意識的に行います（手順は `.agents/skills/upgrading-laravel-go/` を参照）。
+
+Laravel CLI のバージョンは `docker/Dockerfile` の `LARAVEL_CLI_VERSION` で固定しています。
