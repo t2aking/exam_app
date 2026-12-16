@@ -26,7 +26,12 @@ export default defineConfig({
         tailwindcss(),
     ]),
     server: {
-        host: 'localhost',
+        // Docker 内で動かすときは VITE_DEV_HOST=0.0.0.0 で全インターフェースから受け付ける
+        host: process.env.VITE_DEV_HOST ?? 'localhost',
+        port: 5173,
+        strictPort: true,
+        // ブラウザ（ホスト側）からは localhost で HMR に接続する
+        hmr: { host: 'localhost' },
         watch: { ignored: ['**/storage/**'] },
     },
 });

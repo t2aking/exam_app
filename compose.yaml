@@ -1,0 +1,24 @@
+services:
+    app:
+        build:
+            context: docker
+        image: exam-app-dev
+        working_dir: /app
+        volumes:
+            - .:/app
+            # Go のモジュール・ビルドキャッシュ
+            - go:/go
+            # node_modules は Linux 用のネイティブバイナリを含むため Mac 側と分ける
+            - node_modules:/app/node_modules
+        environment:
+            # コンテナ外（Mac のブラウザ）から接続できるようにする
+            SERVER_HOST: 0.0.0.0
+            VITE_DEV_HOST: 0.0.0.0
+        ports:
+            - '8000:8000'
+            - '5173:5173'
+        command: laravel dev
+
+volumes:
+    go:
+    node_modules:
