@@ -1,0 +1,59 @@
+# 資格試験 想定問題集アプリ
+
+情報処理技術者試験（基本情報・応用情報）、AWS / Azure / GCP、CCNA などの資格試験に向けた、自分用の想定問題集アプリです。
+問題は JSON ファイルで取り込み、分野を選んで解く・間違えた問題を復習する・苦手を優先して出題する、といった使い方を想定しています。
+
+全体の方針と作業一覧は [#12](https://github.com/t2aking/exam_app/issues/12) を参照してください。
+
+## 技術構成
+
+- [Laravel for Go](https://laravel.com/go/docs)（`go.laravel.com` のバージョンは `go.mod` で固定）
+- Inertia + React + TypeScript + Tailwind CSS（スターターキット標準）
+- SQLite（DB ファイルは `storage/database.sqlite`）
+- 開発環境は Docker（Go 1.27 / Node.js 24 / Laravel CLI 入り）。Mac に Go や Laravel CLI を入れる必要はありません
+
+## 開発環境の立ち上げ
+
+必要なもの: Docker Desktop
+
+```sh
+# 1. 環境変数ファイルを作る
+cp .env.example .env
+
+# 2. イメージをビルドし、依存関係を入れる
+docker compose build
+docker compose run --rm app npm ci
+
+# 3. アプリケーションキーを作り、DB を作る
+docker compose run --rm app laravel key:generate
+docker compose run --rm app laravel migrate
+
+# 4. 開発サーバーを起動する（Go のサーバー・キューワーカー・Vite がまとめて起動）
+docker compose up
+```
+
+http://localhost:8000 を開くとアプリが表示されます。`.go` ファイルや `.env` を変更すると自動で再ビルドされ、フロントエンドの変更はホットリロードされます。
+
+## よく使うコマンド
+
+コンテナ内でコマンドを実行します。開発サーバーを起動中なら `run --rm` の代わりに `exec` も使えます。
+
+| やりたいこと | コマンド |
+|---|---|
+| テスト | `docker compose run --rm app go test ./...` |
+| Go の静的チェック | `docker compose run --rm app go vet ./...` |
+| フロントの lint / 整形 / 型チェック | `docker compose run --rm app npm run check` |
+| マイグレーション | `docker compose run --rm app laravel migrate` |
+| ルート一覧 | `docker compose run --rm app laravel route:list` |
+| コマンド一覧 | `docker compose run --rm app laravel list` |
+| コンテナのシェルに入る | `docker compose run --rm app bash` |
+
+## データのバックアップ
+
+学習記録はすべて `storage/database.sqlite` に入っています。このファイルをコピーすればバックアップになります（Git の管理対象外です）。
+
+## Laravel Go の更新
+
+Laravel Go は 0.x のベータ版で、1.0 までに破壊的変更が入る可能性があります。更新するときは、同梱の `upgrade.md` を確認しながら意識的に行います（手順は `.agents/skills/upgrading-laravel-go/` を参照）。
+
+Laravel CLI のバージョンは `docker/Dockerfile` の `LARAVEL_CLI_VERSION` で固定しています。
