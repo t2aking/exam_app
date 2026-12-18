@@ -1,0 +1,35 @@
+# 依存関係の更新を月 1 回まとめて確認する。
+# Laravel Go（go.laravel.com）は 1.0 まで破壊的変更があり得るので、PR の内容と upgrade.md を確認してからマージする。
+version: 2
+updates:
+    - package-ecosystem: gomod
+      directory: /
+      schedule:
+          interval: monthly
+      groups:
+          go:
+              patterns: ['*']
+
+    - package-ecosystem: npm
+      directory: /
+      schedule:
+          interval: monthly
+      groups:
+          npm:
+              patterns: ['*']
+
+    - package-ecosystem: github-actions
+      directory: /
+      schedule:
+          interval: monthly
+      groups:
+          github-actions:
+              patterns: ['*']
+
+    - package-ecosystem: docker
+      directory: /docker
+      schedule:
+          interval: monthly
+      groups:
+          docker:
+              patterns: ['*']
