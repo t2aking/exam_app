@@ -18,6 +18,11 @@ updates:
       directory: /
       schedule:
           interval: monthly
+      ignore:
+          # vite-plus は対応する vite 本体（package.json で別名として固定）と一緒に上げる必要があり、
+          # Dependabot は別名を書き換えられない。両方そろえて手動で更新する
+          - dependency-name: vite-plus
+          - dependency-name: vite
       groups:
           npm:
               patterns: ['*']
