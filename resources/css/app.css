@@ -56,6 +56,18 @@
     --radius-md: 0.5rem;
 }
 
+/*
+ * カレンダーの濃淡（解答数が多いほど濃い。同じ藍の 1 色で、明るさだけを段階的に変える）。
+ * style 属性から var() で直接参照するので、クラスで使われていなくても書き出されるよう static にする
+ */
+@theme static {
+    --color-heat-0: #eceff4;
+    --color-heat-1: #bccbee;
+    --color-heat-2: #8ea6e0;
+    --color-heat-3: #6081cb;
+    --color-heat-4: #3556b0;
+}
+
 @layer base {
     html {
         -webkit-font-smoothing: antialiased;

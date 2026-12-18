@@ -106,6 +106,9 @@ function ExamCard({ exam }: { exam: ExamSummary }) {
                 <ButtonLink href={`/practice/create?exam_id=${exam.id}`} variant="ghost">
                     分野を選んで解く
                 </ButtonLink>
+                <ButtonLink href={`/exams/${exam.id}/stats`} variant="ghost" className="ml-auto">
+                    学習の記録を見る
+                </ButtonLink>
             </div>
 
             <table className="w-full text-left text-sm">
