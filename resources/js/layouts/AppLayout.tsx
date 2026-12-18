@@ -13,6 +13,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                     <Link href="/" className="font-semibold">
                         想定問題集
                     </Link>
+                    <Link href="/practice/create" className="text-gray-600 hover:text-gray-900">
+                        問題を解く
+                    </Link>
                     <Link href="/question-imports/create" className="text-gray-600 hover:text-gray-900">
                         問題の取り込み
                     </Link>
