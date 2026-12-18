@@ -3,30 +3,56 @@ import type { ReactNode } from 'react';
 
 import type { SharedProps } from '../types';
 
+const navigation = [
+    { href: '/', label: 'ホーム', matches: (url: string) => url === '/' },
+    { href: '/practice/create', label: '問題を解く', matches: (url: string) => url.startsWith('/practice') },
+    {
+        href: '/question-imports/create',
+        label: '問題の取り込み',
+        matches: (url: string) => url.startsWith('/question-imports'),
+    },
+];
+
 export default function AppLayout({ children }: { children: ReactNode }) {
-    const { auth } = usePage<SharedProps>().props;
+    const { props, url } = usePage<SharedProps>();
+    const path = url.split('?')[0];
 
     return (
-        <div className="min-h-screen bg-white text-gray-900">
-            <header className="border-b border-gray-200">
-                <nav className="mx-auto flex max-w-4xl items-center gap-6 px-6 py-3 text-sm">
-                    <Link href="/" className="font-semibold">
+        <div className="min-h-screen">
+            <header className="border-b border-rule bg-surface">
+                <nav className="mx-auto flex max-w-4xl items-stretch gap-8 px-6 text-sm" aria-label="メインメニュー">
+                    <Link href="/" className="flex items-center py-3 text-base font-bold tracking-tight">
                         想定問題集
                     </Link>
-                    <Link href="/practice/create" className="text-gray-600 hover:text-gray-900">
-                        問題を解く
-                    </Link>
-                    <Link href="/question-imports/create" className="text-gray-600 hover:text-gray-900">
-                        問題の取り込み
-                    </Link>
-                    {auth.user && (
+                    <ul className="flex items-stretch gap-1">
+                        {navigation.map((item) => {
+                            const current = item.matches(path);
+
+                            return (
+                                <li key={item.href} className="flex">
+                                    <Link
+                                        href={item.href}
+                                        aria-current={current ? 'page' : undefined}
+                                        className={`flex items-center border-b-2 px-3 ${
+                                            current
+                                                ? 'border-accent font-medium text-accent'
+                                                : 'border-transparent text-ink-muted hover:text-ink'
+                                        }`}
+                                    >
+                                        {item.label}
+                                    </Link>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                    {props.auth.user && (
                         <div className="ml-auto flex items-center gap-4">
-                            <span className="text-gray-600">{auth.user.name}</span>
+                            <span className="text-ink-muted">{props.auth.user.name}</span>
                             <Link
                                 href="/logout"
                                 method="post"
                                 as="button"
-                                className="rounded-md border border-gray-300 px-3 py-1 hover:bg-gray-50"
+                                className="rounded-md px-3 py-1.5 text-ink-muted hover:bg-accent-soft hover:text-accent"
                             >
                                 ログアウト
                             </Link>

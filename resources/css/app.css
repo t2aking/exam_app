@@ -5,11 +5,83 @@
 
 @source not '../../storage';
 
-@source inline("flex items-center justify-between gap-1 rounded-md border border-gray-200 border-gray-300 border-gray-900 bg-gray-900 hover:bg-gray-50 px-3 py-1.5 text-sm text-white text-gray-400 text-gray-700");
-
+/*
+ * デザインの土台
+ * 題材は日本の試験勉強（参考書・方眼ノート・赤ペン・蛍光マーカー）。
+ * 画面は静かに保ち、目立たせるのは「覚えるべきもの」に引く蛍光マーカー（--color-marker）だけにする。
+ * 区切りは影ではなく罫線（--color-rule）で表す。
+ */
 @theme {
     --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
-    --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+        'Noto Sans JP', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+        'Noto Color Emoji';
+
+    /* 紙と墨 */
+    --color-paper: #f7f8fa;
+    --color-surface: #ffffff;
+    --color-ink: #1f2933;
+    --color-ink-muted: #5b6673;
+    --color-ink-faint: #8b95a1;
+    --color-rule: #dde2e8;
+    --color-rule-strong: #c4ccd5;
+
+    /* 藍（ノートの表紙の色）。リンク・主ボタン・選択中の状態に使う */
+    --color-accent: #23408e;
+    --color-accent-hover: #1a3172;
+    --color-accent-soft: #e8edf8;
+
+    /* 意味を持つ色。正解・不正解・注意（復習待ちなど） */
+    --color-correct: #1e7a52;
+    --color-correct-soft: #e6f4ec;
+    --color-wrong: #c2362f;
+    --color-wrong-soft: #fbeceb;
+    --color-caution: #9a6514;
+    --color-caution-soft: #fbf1df;
+
+    /* 蛍光マーカー。覚えるべきものにだけ引く */
+    --color-marker: #ffe86b;
+
+    /* 文字の大きさ（1.25 倍ずつ） */
+    --text-xs: 0.75rem;
+    --text-sm: 0.875rem;
+    --text-base: 1rem;
+    --text-lg: 1.25rem;
+    --text-xl: 1.5625rem;
+    --text-2xl: 1.953rem;
+
+    --radius-sm: 0.25rem;
+    --radius-md: 0.5rem;
+}
+
+@layer base {
+    html {
+        -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+        background-color: var(--color-paper);
+        color: var(--color-ink);
+        line-height: 1.7;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            transition-duration: 0.01ms !important;
+            animation-duration: 0.01ms !important;
+        }
+    }
+}
+
+/* 蛍光マーカー: 文字の下半分だけに色を引く */
+@utility marker {
+    background-image: linear-gradient(transparent 55%, var(--color-marker) 55%);
+    padding-inline: 0.1em;
+    box-decoration-break: clone;
 }
