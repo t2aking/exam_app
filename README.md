@@ -39,7 +39,7 @@ docker compose up
 
 `user:create` の名前とメールアドレスは、オプションを省くと入力を求められます。ただし Laravel Go 0.3 の入力欄は、日本語をまとめて入力すると文字化けすることがあります（化けた場合は入力し直しを求めます）。日本語の名前はオプションで指定するのが確実です。
 
-http://localhost:8000 を開くとアプリが表示されます。問題の取り込みは http://localhost:8000/question-imports/create から行います（[questionbank/examples/sample.json](questionbank/examples/sample.json) で試せます）。`.go` ファイルや `.env` を変更すると自動で再ビルドされ、フロントエンドの変更はホットリロードされます。
+http://localhost:8000 を開くとホーム画面が表示されます。試験ごとの分野別の正答率と復習待ちの数を確認でき、ここから「分野を選んで解く」「復習」「苦手を優先」を始められます。問題の取り込みは http://localhost:8000/question-imports/create から行います（[questionbank/examples/sample.json](questionbank/examples/sample.json) で試せます）。`.go` ファイルや `.env` を変更すると自動で再ビルドされ、フロントエンドの変更はホットリロードされます。
 
 ## よく使うコマンド
 
