@@ -2,6 +2,8 @@ package actions
 
 import (
 	"context"
+	"math/rand/v2"
+	"slices"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -10,9 +12,16 @@ import (
 	"app/models"
 )
 
+// 出題モード。
+const (
+	ModeCategory = "category" // 分野を指定して出題
+	ModeReview   = "review"   // 復習対象（models.NeedsReview）だけを出題
+)
+
 // Practice は 1 回分の出題。HTTP セッションに入れて、解答を受け付ける問題を決める。
 type Practice struct {
 	ExamID      int64   `json:"exam_id"`
+	Mode        string  `json:"mode"`
 	QuestionIDs []int64 `json:"question_ids"`
 }
 
@@ -26,22 +35,84 @@ func (p Practice) Includes(questionID int64) bool {
 	return false
 }
 
-// StartPractice は、試験の指定した分野から出題対象の問題をランダムに選ぶ。limit が 0 なら全部。
-func StartPractice(ctx context.Context, examID int64, categoryIDs []int64, limit int) (Practice, error) {
-	query := models.Question{}.Active(model.Query[models.Question]()).
-		WhereEq("exam_id", examID).
-		WhereIn("category_id", categoryIDs).
-		InRandomOrder()
+// StartPractice は、試験の指定した分野から出題する問題をランダムに選ぶ。limit が 0 なら全部。
+func StartPractice(ctx context.Context, examID int64, categoryIDs []int64, limit int, mode string) (Practice, error) {
+	if mode == ModeReview {
+		ids, err := ReviewQuestionIDs(ctx, examID, categoryIDs)
+		if err != nil {
+			return Practice{}, err
+		}
+		rand.Shuffle(len(ids), func(i, j int) { ids[i], ids[j] = ids[j], ids[i] })
+		if limit > 0 && len(ids) > limit {
+			ids = ids[:limit]
+		}
+
+		return Practice{ExamID: examID, Mode: ModeReview, QuestionIDs: ids}, nil
+	}
+
+	query := activeQuestions(examID, categoryIDs).InRandomOrder()
 	if limit > 0 {
 		query = query.Limit(limit)
 	}
-
 	ids, err := query.Pluck[int64](ctx, "id")
 	if err != nil {
 		return Practice{}, err
 	}
 
-	return Practice{ExamID: examID, QuestionIDs: ids}, nil
+	return Practice{ExamID: examID, Mode: ModeCategory, QuestionIDs: ids}, nil
+}
+
+// ReviewQuestionIDs は、試験の指定した分野（空なら全分野）の復習対象の問題を返す。
+func ReviewQuestionIDs(ctx context.Context, examID int64, categoryIDs []int64) ([]int64, error) {
+	questions, err := awaitingReview(ctx, examID, categoryIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	ids := make([]int64, len(questions))
+	for i, q := range questions {
+		ids[i] = q.ID
+	}
+
+	return ids, nil
+}
+
+// ReviewCounts は、試験の分野ごとの復習対象の問題数を返す。
+func ReviewCounts(ctx context.Context, examID int64) (map[int64]int, error) {
+	questions, err := awaitingReview(ctx, examID, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	counts := map[int64]int{}
+	for _, q := range questions {
+		counts[q.CategoryID]++
+	}
+
+	return counts, nil
+}
+
+func awaitingReview(ctx context.Context, examID int64, categoryIDs []int64) ([]models.Question, error) {
+	questions, err := activeQuestions(examID, categoryIDs).
+		Has("attempts").
+		WithQuery("attempts", func(q *model.Builder[models.Attempt]) *model.Builder[models.Attempt] {
+			return q.OrderBy("answered_at").OrderBy("id")
+		}).
+		Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return slices.DeleteFunc(questions, func(q models.Question) bool { return !models.NeedsReview(q.Attempts) }), nil
+}
+
+func activeQuestions(examID int64, categoryIDs []int64) *model.Builder[models.Question] {
+	query := models.Question{}.Active(model.Query[models.Question]()).WhereEq("exam_id", examID)
+	if len(categoryIDs) > 0 {
+		query = query.WhereIn("category_id", categoryIDs)
+	}
+
+	return query
 }
 
 type AnswerResult struct {
