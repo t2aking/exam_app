@@ -41,24 +41,20 @@ func weaknessWeight(q models.Question, categoryAccuracy float64) float64 {
 
 // categoryAccuracy は、分野ごとの正答率（全解答のうち正解の割合）を返す。
 func categoryAccuracy(questions []models.Question) map[int64]float64 {
-	correct := map[int64]int{}
-	total := map[int64]int{}
+	tallies := map[int64]*Tally{}
 	for _, q := range questions {
-		for _, a := range q.Attempts {
-			total[q.CategoryID]++
-			if a.Correct {
-				correct[q.CategoryID]++
-			}
+		if tallies[q.CategoryID] == nil {
+			tallies[q.CategoryID] = &Tally{}
 		}
+		tallies[q.CategoryID].add(tallyOf(q))
 	}
 
 	accuracy := map[int64]float64{}
-	for _, q := range questions {
-		if total[q.CategoryID] == 0 {
-			accuracy[q.CategoryID] = unknownCategoryRate
-			continue
+	for id, t := range tallies {
+		accuracy[id] = unknownCategoryRate
+		if rate := t.Accuracy(); rate != nil {
+			accuracy[id] = *rate
 		}
-		accuracy[q.CategoryID] = float64(correct[q.CategoryID]) / float64(total[q.CategoryID])
 	}
 
 	return accuracy
