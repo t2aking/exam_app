@@ -1,7 +1,7 @@
 # 開発用イメージ: Go + Node.js + Laravel CLI
 FROM golang:1.27-bookworm AS go
 
-FROM node:24-bookworm
+FROM node:25-bookworm
 
 # Go を公式イメージからコピー
 COPY --from=go /usr/local/go /usr/local/go
