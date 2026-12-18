@@ -1,0 +1,159 @@
+{
+    "$schema": "../schema.json",
+    "version": 1,
+    "exam": {
+        "code": "sample",
+        "name": "サンプル問題集（情報処理の基礎）"
+    },
+    "questions": [
+        {
+            "id": "net-001",
+            "category": "ネットワーク",
+            "format": "single",
+            "body": "ドメイン名（例: `www.example.com`）から IP アドレスを求めるために使われるプロトコルはどれか。",
+            "choices": [
+                {
+                    "key": "a",
+                    "body": "DHCP",
+                    "correct": false,
+                    "explanation": "DHCP は、ネットワークに接続した機器に IP アドレスなどの設定を自動で割り当てるプロトコル。"
+                },
+                {
+                    "key": "b",
+                    "body": "DNS",
+                    "correct": true,
+                    "explanation": "DNS は、ドメイン名と IP アドレスを対応付ける名前解決の仕組み。"
+                },
+                {
+                    "key": "c",
+                    "body": "NTP",
+                    "correct": false,
+                    "explanation": "NTP は、ネットワーク上の機器の時刻を同期するプロトコル。"
+                },
+                {
+                    "key": "d",
+                    "body": "SMTP",
+                    "correct": false,
+                    "explanation": "SMTP は、電子メールを送信・転送するプロトコル。"
+                }
+            ],
+            "explanation": "名前解決には **DNS**（Domain Name System）が使われる。ブラウザで URL を開くと、まず DNS でドメイン名に対応する IP アドレスを調べてから接続する。"
+        },
+        {
+            "id": "sec-001",
+            "category": "セキュリティ",
+            "format": "multiple",
+            "body": "共通鍵暗号方式の暗号アルゴリズムはどれか。**2 つ**選べ。",
+            "choices": [
+                {
+                    "key": "a",
+                    "body": "AES",
+                    "correct": true,
+                    "explanation": "AES はブロック暗号で、暗号化と復号に同じ鍵を使う共通鍵暗号方式。"
+                },
+                {
+                    "key": "b",
+                    "body": "RSA",
+                    "correct": false,
+                    "explanation": "RSA は公開鍵と秘密鍵の組を使う公開鍵暗号方式。"
+                },
+                {
+                    "key": "c",
+                    "body": "ChaCha20",
+                    "correct": true,
+                    "explanation": "ChaCha20 はストリーム暗号で、共通鍵暗号方式に分類される。"
+                },
+                {
+                    "key": "d",
+                    "body": "ECDSA",
+                    "correct": false,
+                    "explanation": "ECDSA は楕円曲線暗号を使うデジタル署名方式で、公開鍵暗号の技術に基づく。"
+                }
+            ],
+            "explanation": "共通鍵暗号方式は、暗号化と復号に同じ鍵を使う方式。処理が速い反面、鍵を安全に共有する方法が課題になる。"
+        },
+        {
+            "id": "alg-001",
+            "category": "アルゴリズム",
+            "format": "single",
+            "body": "次の擬似コードを実行し終えたときの `x` の値はどれか。\n\n```\nx ← 0\nfor (i を 1 から 4 まで 1 ずつ増やす)\n    x ← x + i\nendfor\n```",
+            "choices": [
+                { "key": "a", "body": "4", "correct": false },
+                {
+                    "key": "b",
+                    "body": "6",
+                    "correct": false,
+                    "explanation": "`i` が 3 のところで終えた場合の値（1 + 2 + 3）。"
+                },
+                { "key": "c", "body": "10", "correct": true },
+                {
+                    "key": "d",
+                    "body": "15",
+                    "correct": false,
+                    "explanation": "`i` を 5 まで足した場合の値（1 + 2 + 3 + 4 + 5）。"
+                }
+            ],
+            "explanation": "`i` は 1, 2, 3, 4 と変わり、`x` には順に足されるので、1 + 2 + 3 + 4 = **10** になる。"
+        },
+        {
+            "id": "logic-001",
+            "category": "基礎理論",
+            "format": "single",
+            "body": "入力 A, B と出力 Y の関係が次の真理値表で表される論理演算はどれか。\n\n| A | B | Y |\n|---|---|---|\n| 0 | 0 | 0 |\n| 0 | 1 | 1 |\n| 1 | 0 | 1 |\n| 1 | 1 | 0 |",
+            "choices": [
+                {
+                    "key": "a",
+                    "body": "論理積（AND）",
+                    "correct": false,
+                    "explanation": "AND は A と B がともに 1 のときだけ 1 になる。"
+                },
+                {
+                    "key": "b",
+                    "body": "論理和（OR）",
+                    "correct": false,
+                    "explanation": "OR は A と B がともに 1 のときも 1 になる。"
+                },
+                { "key": "c", "body": "排他的論理和（XOR）", "correct": true },
+                {
+                    "key": "d",
+                    "body": "否定論理積（NAND）",
+                    "correct": false,
+                    "explanation": "NAND は A と B がともに 0 のときに 1 になる。"
+                }
+            ],
+            "explanation": "A と B が異なるときだけ 1 になるので、**排他的論理和（XOR）** である。"
+        },
+        {
+            "id": "net-002",
+            "category": "ネットワーク",
+            "format": "single",
+            "body": "OSI 参照モデルに含まれる層として正しいものはどれか。",
+            "fixed_choice_order": true,
+            "choices": [
+                { "key": "a", "body": "物理層", "correct": false },
+                { "key": "b", "body": "データリンク層", "correct": false },
+                { "key": "c", "body": "ネットワーク層", "correct": false },
+                { "key": "d", "body": "上記のすべて", "correct": true }
+            ],
+            "explanation": "OSI 参照モデルは、物理層・データリンク層・ネットワーク層・トランスポート層・セッション層・プレゼンテーション層・アプリケーション層の 7 層からなる。物理層・データリンク層・ネットワーク層はどれも含まれるので、「上記のすべて」が正解。「上記のすべて」は最後に表示しないと意味が通らないため、この問題はシャッフルしない設定にしている。"
+        },
+        {
+            "id": "net-000",
+            "category": "ネットワーク",
+            "format": "single",
+            "body": "（廃止した問題の例）IPv4 アドレスの長さは何ビットか。",
+            "retired": true,
+            "choices": [
+                { "key": "a", "body": "32 ビット", "correct": true },
+                { "key": "b", "body": "64 ビット", "correct": false },
+                {
+                    "key": "c",
+                    "body": "128 ビット",
+                    "correct": false,
+                    "explanation": "128 ビットは IPv6 アドレスの長さ。"
+                }
+            ],
+            "explanation": "IPv4 アドレスは 32 ビット。この問題は `retired: true` なので出題されないが、それまでの解答履歴は残る。"
+        }
+    ]
+}
