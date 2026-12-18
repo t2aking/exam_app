@@ -31,7 +31,7 @@ func (f *StartForm) Rules() validation.Rules {
 		),
 		rule.Field(&f.CategoryIDs, rule.Required.Message("分野を 1 つ以上選んでください。")),
 		rule.Field(&f.Count, rule.In(0, 10, 20).Message("出題数を選んでください。")),
-		rule.Field(&f.Mode, rule.In("", actions.ModeCategory, actions.ModeReview).Message("出題のしかたを選んでください。")),
+		rule.Field(&f.Mode, rule.In("", actions.ModeCategory, actions.ModeReview, actions.ModeWeak).Message("出題のしかたを選んでください。")),
 	)
 }
 

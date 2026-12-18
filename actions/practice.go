@@ -16,6 +16,7 @@ import (
 const (
 	ModeCategory = "category" // 分野を指定して出題
 	ModeReview   = "review"   // 復習対象（models.NeedsReview）だけを出題
+	ModeWeak     = "weak"     // 苦手なものほど選ばれやすく出題（weakness.go）
 )
 
 // Practice は 1 回分の出題。HTTP セッションに入れて、解答を受け付ける問題を決める。
@@ -48,6 +49,15 @@ func StartPractice(ctx context.Context, examID int64, categoryIDs []int64, limit
 		}
 
 		return Practice{ExamID: examID, Mode: ModeReview, QuestionIDs: ids}, nil
+	}
+
+	if mode == ModeWeak {
+		questions, err := withHistory(activeQuestions(examID, categoryIDs)).Get(ctx)
+		if err != nil {
+			return Practice{}, err
+		}
+
+		return Practice{ExamID: examID, Mode: ModeWeak, QuestionIDs: pickWeak(questions, limit, rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())))}, nil
 	}
 
 	query := activeQuestions(examID, categoryIDs).InRandomOrder()
@@ -93,17 +103,19 @@ func ReviewCounts(ctx context.Context, examID int64) (map[int64]int, error) {
 }
 
 func awaitingReview(ctx context.Context, examID int64, categoryIDs []int64) ([]models.Question, error) {
-	questions, err := activeQuestions(examID, categoryIDs).
-		Has("attempts").
-		WithQuery("attempts", func(q *model.Builder[models.Attempt]) *model.Builder[models.Attempt] {
-			return q.OrderBy("answered_at").OrderBy("id")
-		}).
-		Get(ctx)
+	questions, err := withHistory(activeQuestions(examID, categoryIDs).Has("attempts")).Get(ctx)
 	if err != nil {
 		return nil, err
 	}
 
 	return slices.DeleteFunc(questions, func(q models.Question) bool { return !models.NeedsReview(q.Attempts) }), nil
+}
+
+// withHistory は解答履歴を古い順に読み込む。
+func withHistory(query *model.Builder[models.Question]) *model.Builder[models.Question] {
+	return query.WithQuery("attempts", func(q *model.Builder[models.Attempt]) *model.Builder[models.Attempt] {
+		return q.OrderBy("answered_at").OrderBy("id")
+	})
 }
 
 func activeQuestions(examID int64, categoryIDs []int64) *model.Builder[models.Question] {
