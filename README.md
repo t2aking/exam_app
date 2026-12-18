@@ -34,7 +34,7 @@ docker compose run --rm app laravel migrate
 docker compose up
 ```
 
-http://localhost:8000 を開くとアプリが表示されます。`.go` ファイルや `.env` を変更すると自動で再ビルドされ、フロントエンドの変更はホットリロードされます。
+http://localhost:8000 を開くとアプリが表示されます。問題の取り込みは http://localhost:8000/question-imports/create から行います（[questionbank/examples/sample.json](questionbank/examples/sample.json) で試せます）。`.go` ファイルや `.env` を変更すると自動で再ビルドされ、フロントエンドの変更はホットリロードされます。
 
 ## よく使うコマンド
 
