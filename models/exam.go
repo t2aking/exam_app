@@ -9,6 +9,7 @@ type Exam struct {
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 
-	Categories []Category `json:"categories,omitzero" model:"has_many"`
-	Questions  []Question `json:"questions,omitzero" model:"has_many"`
+	Categories     []Category `json:"categories,omitzero" model:"has_many"`
+	Questions      []Question `json:"questions,omitzero" model:"has_many"`
+	QuestionsCount *int       `json:"questions_count,omitzero" model:"count"`
 }
