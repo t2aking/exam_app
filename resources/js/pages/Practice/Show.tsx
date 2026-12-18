@@ -1,6 +1,9 @@
-import { Head, Link, useHttp } from '@inertiajs/react';
+import { Head, useHttp } from '@inertiajs/react';
 import { useCallback, useEffect, useState } from 'react';
 
+import Badge from '../../components/Badge';
+import { Button, ButtonLink } from '../../components/Button';
+import Card from '../../components/Card';
 import Markdown from '../../components/Markdown';
 import AppLayout from '../../layouts/AppLayout';
 
@@ -115,28 +118,43 @@ export default function Show({ exam, mode, questions }: Props) {
     const isLast = index + 1 === questions.length;
 
     return (
-        <AppLayout>
+        <AppLayout width="narrow">
             <Head title={`問 ${index + 1} / ${questions.length}`} />
 
-            <main className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-8">
-                <header className="flex items-baseline justify-between gap-4 text-sm text-gray-600">
-                    <span>
-                        {mode !== 'category' && (
-                            <span className="mr-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-900">
-                                {mode === 'review' ? '復習' : '苦手優先'}
-                            </span>
-                        )}
-                        {exam} ・ {question.category}
+            <div className="flex flex-col gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-ink-muted">
+                    <span className="flex items-center gap-2">
+                        {mode !== 'category' && <Badge tone="caution">{mode === 'review' ? '復習' : '苦手優先'}</Badge>}
+                        {exam}
+                        <span aria-hidden="true">／</span>
+                        {question.category}
                     </span>
-                    <span className="tabular-nums">
+                    <span className="font-medium text-ink tabular-nums">
                         問 {index + 1} / {questions.length}
                     </span>
-                </header>
+                </div>
+                <div
+                    className="h-1 rounded-full bg-rule"
+                    role="progressbar"
+                    aria-label="進み具合"
+                    aria-valuemin={0}
+                    aria-valuemax={questions.length}
+                    aria-valuenow={outcomes.length}
+                >
+                    <div
+                        className="h-1 rounded-full bg-accent transition-[width]"
+                        style={{ width: `${(outcomes.length / questions.length) * 100}%` }}
+                    />
+                </div>
+            </div>
 
-                <Markdown>{question.body}</Markdown>
+            <section className="flex flex-col gap-5">
+                <Markdown size="base" className="text-ink">
+                    {question.body}
+                </Markdown>
 
                 {question.format === 'multiple' && (
-                    <p className="text-sm text-gray-600">当てはまるものをすべて選んでください。</p>
+                    <p className="text-sm font-medium text-accent">当てはまるものをすべて選んでください。</p>
                 )}
 
                 <ul className="flex flex-col gap-2" role={question.format === 'single' ? 'radiogroup' : 'group'}>
@@ -152,86 +170,93 @@ export default function Show({ exam, mode, questions }: Props) {
                                     aria-checked={checked}
                                     disabled={result !== null}
                                     onClick={() => toggle(choice.key)}
-                                    className={`flex w-full items-start gap-3 rounded-md border px-4 py-3 text-left ${choiceStyle(checked, verdict)}`}
+                                    className={`flex w-full items-start gap-3 rounded-md border px-4 py-3 text-left transition-colors ${choiceStyle(checked, verdict)}`}
                                 >
-                                    <kbd className="mt-0.5 rounded border border-gray-300 bg-white px-1.5 text-xs text-gray-600">
+                                    <kbd
+                                        className={`mt-0.5 min-w-6 rounded-sm border px-1.5 text-center text-xs font-medium ${
+                                            checked && !verdict
+                                                ? 'border-accent bg-accent text-white'
+                                                : 'border-rule-strong bg-surface text-ink-muted'
+                                        }`}
+                                    >
                                         {i + 1}
                                     </kbd>
                                     <div className="flex grow flex-col gap-1">
-                                        <Markdown>{choice.body}</Markdown>
+                                        <Markdown className={verdict?.correct ? '[&_p]:inline [&_p]:marker' : ''}>
+                                            {choice.body}
+                                        </Markdown>
                                         {verdict?.explanation && (
-                                            <Markdown className="text-gray-700">{verdict.explanation}</Markdown>
+                                            <Markdown className="text-ink-muted">{verdict.explanation}</Markdown>
                                         )}
                                     </div>
-                                    {verdict && (
-                                        <span className="text-sm font-medium">
-                                            {verdict.correct ? '正解' : checked ? '誤り' : ''}
-                                        </span>
-                                    )}
+                                    {verdict && <Verdict correct={verdict.correct} chosen={checked} />}
                                 </button>
                             </li>
                         );
                     })}
                 </ul>
+            </section>
 
-                {failed && (
-                    <p role="alert" className="text-sm text-red-700">
-                        解答を送れませんでした。もう一度お試しください。
+            {failed && (
+                <p role="alert" className="text-sm text-wrong">
+                    解答を送れませんでした。もう一度「回答する」を押してください。
+                </p>
+            )}
+
+            {result ? (
+                <section className="flex flex-col gap-4" aria-live="polite">
+                    <p className={`text-xl font-bold ${result.correct ? 'text-correct' : 'text-wrong'}`}>
+                        {result.correct ? '✓ 正解' : '✗ 不正解'}
                     </p>
-                )}
-
-                {result ? (
-                    <section className="flex flex-col gap-3" aria-live="polite">
-                        <p className={`text-lg font-semibold ${result.correct ? 'text-green-700' : 'text-red-700'}`}>
-                            {result.correct ? '✓ 正解' : '✗ 不正解'}
-                        </p>
-                        {result.explanation && (
-                            <div className="rounded-md bg-gray-50 px-4 py-3">
-                                <p className="mb-1 text-sm font-medium">解説</p>
-                                <Markdown>{result.explanation}</Markdown>
-                            </div>
-                        )}
-                        <div className="flex items-center justify-end gap-3">
-                            <span className="text-xs text-gray-500">Enter</span>
-                            <button
-                                type="button"
-                                onClick={next}
-                                className="rounded-md bg-gray-900 px-5 py-2 text-sm text-white hover:bg-gray-700"
-                            >
-                                {isLast ? '結果を見る' : '次の問題 →'}
-                            </button>
+                    {result.explanation && (
+                        <div className="rounded-md border-l-4 border-accent bg-surface px-5 py-4">
+                            <p className="mb-1 text-sm font-bold text-accent">解説</p>
+                            <Markdown>{result.explanation}</Markdown>
                         </div>
-                    </section>
-                ) : (
+                    )}
                     <div className="flex items-center justify-end gap-3">
-                        <span className="text-xs text-gray-500">
-                            1〜{question.choices.length} で選択 ・ Enter で回答
-                        </span>
-                        <button
-                            type="button"
-                            onClick={() => void answer()}
-                            disabled={selected.length === 0 || http.processing}
-                            className="rounded-md bg-gray-900 px-5 py-2 text-sm text-white hover:bg-gray-700 disabled:opacity-50"
-                        >
-                            回答する
-                        </button>
+                        <span className="text-xs text-ink-faint">Enter キーでも進めます</span>
+                        <Button onClick={next}>{isLast ? '結果を見る' : '次の問題へ'}</Button>
                     </div>
-                )}
-            </main>
+                </section>
+            ) : (
+                <div className="flex items-center justify-end gap-3">
+                    <span className="text-xs text-ink-faint">
+                        1〜{question.choices.length} キーで選び、Enter キーで回答
+                    </span>
+                    <Button onClick={() => void answer()} disabled={selected.length === 0 || http.processing}>
+                        回答する
+                    </Button>
+                </div>
+            )}
         </AppLayout>
     );
 }
 
 function choiceStyle(checked: boolean, verdict: ChoiceReview | undefined) {
-    if (verdict?.correct) return 'border-green-500 bg-green-50';
-    if (verdict && checked) return 'border-red-500 bg-red-50';
-    if (checked) return 'border-gray-900 bg-gray-50';
+    if (verdict?.correct) return 'border-correct bg-correct-soft';
+    if (verdict && checked) return 'border-wrong bg-wrong-soft';
+    if (verdict) return 'border-rule bg-surface opacity-70';
+    if (checked) return 'border-accent bg-accent-soft';
 
-    return 'border-gray-200 hover:border-gray-400';
+    return 'border-rule bg-surface hover:border-rule-strong';
+}
+
+// 正誤を色だけでなく記号と言葉でも示す
+function Verdict({ correct, chosen }: { correct: boolean; chosen: boolean }) {
+    if (correct) {
+        return <span className="shrink-0 text-sm font-bold text-correct">✓ 正解{chosen && '（あなたの回答）'}</span>;
+    }
+    if (chosen) {
+        return <span className="shrink-0 text-sm font-bold text-wrong">✗ あなたの回答</span>;
+    }
+
+    return null;
 }
 
 function Summary({ exam, outcomes }: { exam: string; outcomes: Outcome[] }) {
     const correct = outcomes.filter((o) => o.correct).length;
+    const rate = Math.round((correct / outcomes.length) * 100);
     const categories = [...new Set(outcomes.map((o) => o.category))].map((name) => {
         const inCategory = outcomes.filter((o) => o.category === name);
 
@@ -239,50 +264,50 @@ function Summary({ exam, outcomes }: { exam: string; outcomes: Outcome[] }) {
     });
 
     return (
-        <AppLayout>
+        <AppLayout width="narrow">
             <Head title="結果" />
 
-            <main className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-8">
-                <p className="text-sm text-gray-600">{exam}</p>
-                <h1 className="text-2xl font-semibold">
-                    結果: <span className="tabular-nums">{correct}</span> / {outcomes.length} 問正解
-                    <span className="ml-2 text-lg text-gray-600 tabular-nums">
-                        （{Math.round((correct / outcomes.length) * 100)}%）
+            <section className="flex flex-col gap-2">
+                <p className="text-sm text-ink-muted">{exam}</p>
+                <h1 className="text-2xl font-bold">
+                    <span className="marker tabular-nums">
+                        {outcomes.length} 問中 {correct} 問正解
                     </span>
                 </h1>
+                <p className="text-lg text-ink-muted tabular-nums">正答率 {rate}%</p>
+            </section>
 
+            <Card padded={false} className="overflow-hidden">
                 <table className="w-full text-left text-sm">
-                    <thead className="border-b border-gray-200 text-gray-600">
+                    <thead className="border-b border-rule text-ink-muted">
                         <tr>
-                            <th className="py-2 font-medium">分野</th>
-                            <th className="py-2 text-right font-medium">正解 / 出題</th>
-                            <th className="py-2 text-right font-medium">正答率</th>
+                            <th className="px-5 py-3 font-medium">分野</th>
+                            <th className="px-5 py-3 text-right font-medium">正解 / 出題</th>
+                            <th className="px-5 py-3 text-right font-medium">正答率</th>
                         </tr>
                     </thead>
                     <tbody>
                         {categories.map((c) => (
-                            <tr key={c.name} className="border-b border-gray-100">
-                                <td className="py-2">{c.name}</td>
-                                <td className="py-2 text-right tabular-nums">
+                            <tr key={c.name} className="border-b border-rule last:border-0">
+                                <td className="px-5 py-3">{c.name}</td>
+                                <td className="px-5 py-3 text-right tabular-nums">
                                     {c.correct} / {c.total}
                                 </td>
-                                <td className="py-2 text-right tabular-nums">
+                                <td className="px-5 py-3 text-right tabular-nums">
                                     {Math.round((c.correct / c.total) * 100)}%
                                 </td>
                             </tr>
                         ))}
                     </tbody>
                 </table>
+            </Card>
 
-                <div>
-                    <Link
-                        href="/practice/create"
-                        className="inline-block rounded-md bg-gray-900 px-5 py-2 text-sm text-white hover:bg-gray-700"
-                    >
-                        もう一度解く
-                    </Link>
-                </div>
-            </main>
+            <div className="flex flex-wrap gap-3">
+                <ButtonLink href="/practice/create">もう一度解く</ButtonLink>
+                <ButtonLink href="/" variant="secondary">
+                    ホームに戻る
+                </ButtonLink>
+            </div>
         </AppLayout>
     );
 }

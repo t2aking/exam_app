@@ -1,6 +1,9 @@
-import { Form, Head, Link } from '@inertiajs/react';
-import { useState } from 'react';
+import { Form, Head } from '@inertiajs/react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 
+import { Button, ButtonLink } from '../../components/Button';
+import Card from '../../components/Card';
+import PageHeader from '../../components/PageHeader';
 import AppLayout from '../../layouts/AppLayout';
 
 interface Category {
@@ -41,142 +44,150 @@ export default function Create({ exams, selected }: { exams: Exam[]; selected: S
         <AppLayout>
             <Head title="問題を解く" />
 
-            <main className="mx-auto flex max-w-4xl flex-col gap-8 px-6 py-10">
-                <h1 className="text-2xl font-semibold">問題を解く</h1>
+            <PageHeader title="問題を解く" description="試験と出題のしかたを選んで始めます。" />
 
-                {exams.length === 0 ? (
-                    <p className="text-sm text-gray-600">
-                        まだ問題がありません。
-                        <Link href="/question-imports/create" className="underline">
-                            問題を取り込む
-                        </Link>
-                        と始められます。
-                    </p>
-                ) : (
-                    <Form action="/practice" method="post" className="flex flex-col gap-6">
-                        {({ errors, processing }) => (
-                            <>
-                                <fieldset className="flex flex-col gap-2">
-                                    <legend className="mb-2 text-sm font-medium">試験</legend>
+            {exams.length === 0 ? (
+                <Card className="flex flex-col items-start gap-3">
+                    <p>まだ問題がありません。問題集ファイルを取り込むと始められます。</p>
+                    <ButtonLink href="/question-imports/create">問題を取り込む</ButtonLink>
+                </Card>
+            ) : (
+                <Form action="/practice" method="post" className="flex flex-col gap-8">
+                    {({ errors, processing }) => (
+                        <>
+                            <Section title="試験" error={errors.exam_id}>
+                                <div className="grid gap-2 sm:grid-cols-2">
                                     {exams.map((e) => (
-                                        <label key={e.id} className="flex items-center gap-2 text-sm">
-                                            <input
-                                                type="radio"
-                                                name="exam_id"
-                                                value={e.id}
-                                                checked={e.id === examId}
-                                                onChange={() => {
-                                                    setExamId(e.id);
-                                                    setMode('category');
-                                                }}
-                                            />
-                                            {e.name}
-                                            <span className="text-gray-500 tabular-nums">（{total(e)} 問）</span>
-                                        </label>
+                                        <Option
+                                            key={e.id}
+                                            type="radio"
+                                            name="exam_id"
+                                            value={e.id}
+                                            checked={e.id === examId}
+                                            onChange={() => {
+                                                setExamId(e.id);
+                                                setMode('category');
+                                            }}
+                                            label={e.name}
+                                            note={`${total(e)} 問`}
+                                        />
                                     ))}
-                                    {errors.exam_id && <p className="text-sm text-red-700">{errors.exam_id}</p>}
-                                </fieldset>
+                                </div>
+                            </Section>
 
-                                <fieldset className="flex flex-col gap-2">
-                                    <legend className="mb-2 text-sm font-medium">出題のしかた</legend>
-                                    <label className="flex items-center gap-2 text-sm">
-                                        <input
-                                            type="radio"
-                                            name="mode"
-                                            value="category"
-                                            checked={mode === 'category'}
-                                            onChange={() => setMode('category')}
-                                        />
-                                        選んだ分野から出題
-                                    </label>
-                                    <label className="flex items-center gap-2 text-sm">
-                                        <input
-                                            type="radio"
-                                            name="mode"
-                                            value="review"
-                                            checked={mode === 'review'}
-                                            onChange={() => setMode('review')}
-                                            disabled={reviews === 0}
-                                        />
-                                        復習（間違えた問題）
-                                        <span className="text-gray-500 tabular-nums">（{reviews} 問）</span>
-                                    </label>
-                                    <label className="flex items-center gap-2 text-sm">
-                                        <input
-                                            type="radio"
-                                            name="mode"
-                                            value="weak"
-                                            checked={mode === 'weak'}
-                                            onChange={() => setMode('weak')}
-                                        />
-                                        苦手を優先して出題
-                                    </label>
-                                    <p className="text-xs text-gray-500">
-                                        {mode === 'weak'
-                                            ? '正答率の低い分野の問題、最後に間違えた問題、まだ解いていない問題ほど出やすくなります。'
-                                            : '間違えた問題は、そのあと 2 回続けて正解するまで復習の対象に残ります。'}
-                                    </p>
-                                    {errors.mode && <p className="text-sm text-red-700">{errors.mode}</p>}
-                                </fieldset>
+                            <Section title="出題のしかた" error={errors.mode}>
+                                <div className="grid gap-2 sm:grid-cols-3">
+                                    <Option
+                                        type="radio"
+                                        name="mode"
+                                        value="category"
+                                        checked={mode === 'category'}
+                                        onChange={() => setMode('category')}
+                                        label="選んだ分野から"
+                                        note="分野の中からランダムに出題"
+                                    />
+                                    <Option
+                                        type="radio"
+                                        name="mode"
+                                        value="review"
+                                        checked={mode === 'review'}
+                                        onChange={() => setMode('review')}
+                                        disabled={reviews === 0}
+                                        label="復習"
+                                        note={`間違えた問題 ${reviews} 問`}
+                                    />
+                                    <Option
+                                        type="radio"
+                                        name="mode"
+                                        value="weak"
+                                        checked={mode === 'weak'}
+                                        onChange={() => setMode('weak')}
+                                        label="苦手を優先"
+                                        note="苦手なものほど出やすい"
+                                    />
+                                </div>
+                                <p className="text-sm text-ink-muted">
+                                    {mode === 'weak'
+                                        ? '正答率の低い分野の問題、最後に間違えた問題、まだ解いていない問題ほど出やすくなります。'
+                                        : '間違えた問題は、そのあと 2 回続けて正解するまで復習の対象に残ります。'}
+                                </p>
+                            </Section>
 
-                                {exam && (
-                                    <fieldset key={exam.id} className="flex flex-col gap-2">
-                                        <legend className="mb-2 text-sm font-medium">分野</legend>
+                            {exam && (
+                                <Section key={exam.id} title="分野" error={errors.category_ids}>
+                                    <div className="grid gap-2 sm:grid-cols-2">
                                         {exam.categories.map((c) => (
-                                            <label key={c.id} className="flex items-center gap-2 text-sm">
-                                                <input
-                                                    type="checkbox"
-                                                    name="category_ids[]"
-                                                    value={c.id}
-                                                    defaultChecked={c.questions_count > 0}
-                                                    disabled={c.questions_count === 0}
-                                                />
-                                                {c.name}
-                                                <span className="text-gray-500 tabular-nums">
-                                                    （{c.questions_count} 問
-                                                    {c.review_count > 0 && ` ・ 復習 ${c.review_count} 問`}）
-                                                </span>
-                                            </label>
-                                        ))}
-                                        {errors.category_ids && (
-                                            <p className="text-sm text-red-700">{errors.category_ids}</p>
-                                        )}
-                                    </fieldset>
-                                )}
-
-                                <fieldset className="flex flex-col gap-2">
-                                    <legend className="mb-2 text-sm font-medium">出題数</legend>
-                                    <div className="flex gap-4">
-                                        {counts.map((c) => (
-                                            <label key={c.value} className="flex items-center gap-2 text-sm">
-                                                <input
-                                                    type="radio"
-                                                    name="count"
-                                                    value={c.value}
-                                                    defaultChecked={c.value === 10}
-                                                />
-                                                {c.label}
-                                            </label>
+                                            <Option
+                                                key={c.id}
+                                                type="checkbox"
+                                                name="category_ids[]"
+                                                value={c.id}
+                                                defaultChecked={c.questions_count > 0}
+                                                disabled={c.questions_count === 0}
+                                                label={c.name}
+                                                note={
+                                                    c.review_count > 0
+                                                        ? `${c.questions_count} 問、復習 ${c.review_count} 問`
+                                                        : `${c.questions_count} 問`
+                                                }
+                                            />
                                         ))}
                                     </div>
-                                    {errors.count && <p className="text-sm text-red-700">{errors.count}</p>}
-                                </fieldset>
+                                </Section>
+                            )}
 
-                                <div>
-                                    <button
-                                        type="submit"
-                                        disabled={processing}
-                                        className="rounded-md bg-gray-900 px-5 py-2 text-sm text-white hover:bg-gray-700 disabled:opacity-50"
-                                    >
-                                        始める
-                                    </button>
+                            <Section title="出題数" error={errors.count}>
+                                <div className="flex flex-wrap gap-2">
+                                    {counts.map((c) => (
+                                        <Option
+                                            key={c.value}
+                                            type="radio"
+                                            name="count"
+                                            value={c.value}
+                                            defaultChecked={c.value === 10}
+                                            label={c.label}
+                                        />
+                                    ))}
                                 </div>
-                            </>
-                        )}
-                    </Form>
-                )}
-            </main>
+                            </Section>
+
+                            <div>
+                                <Button type="submit" disabled={processing}>
+                                    始める
+                                </Button>
+                            </div>
+                        </>
+                    )}
+                </Form>
+            )}
         </AppLayout>
+    );
+}
+
+function Section({ title, error, children }: { title: string; error?: string; children: ReactNode }) {
+    return (
+        <fieldset className="flex flex-col gap-3">
+            <legend className="mb-3 text-base font-bold">{title}</legend>
+            {children}
+            {error && <p className="text-sm text-wrong">{error}</p>}
+        </fieldset>
+    );
+}
+
+type OptionProps = ComponentProps<'input'> & { label: string; note?: string };
+
+// 選べる項目を、押しやすい大きさの枠で表示する
+function Option({ label, note, className = '', ...input }: OptionProps) {
+    return (
+        <label
+            className={`flex cursor-pointer items-start gap-3 rounded-md border border-rule bg-surface px-4 py-3 hover:border-rule-strong has-checked:border-accent has-checked:bg-accent-soft has-disabled:cursor-not-allowed has-disabled:opacity-50 has-focus-visible:outline-2 has-focus-visible:outline-accent ${className}`}
+        >
+            <input className="mt-1.5 accent-accent" {...input} />
+            <span className="flex flex-col">
+                <span className="font-medium">{label}</span>
+                {note && <span className="text-sm text-ink-muted tabular-nums">{note}</span>}
+            </span>
+        </label>
     );
 }
 
