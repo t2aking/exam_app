@@ -1,4 +1,5 @@
-# 依存関係の更新を月 1 回まとめて確認する。
+# 依存関係の更新を月 1 回確認する。
+# マイナー・パッチ更新はエコシステムごとに 1 つの PR にまとめ、メジャー更新は 1 件ずつ別の PR にして個別に判断する。
 # Laravel Go（go.laravel.com）は 1.0 まで破壊的変更があり得るので、PR の内容と upgrade.md を確認してからマージする。
 version: 2
 updates:
@@ -9,6 +10,9 @@ updates:
       groups:
           go:
               patterns: ['*']
+              update-types: [minor, patch]
+              # Laravel Go は 0.x のため、マイナー更新でも破壊的変更があり得る。単独の PR にする
+              exclude-patterns: [go.laravel.com]
 
     - package-ecosystem: npm
       directory: /
@@ -17,6 +21,7 @@ updates:
       groups:
           npm:
               patterns: ['*']
+              update-types: [minor, patch]
 
     - package-ecosystem: github-actions
       directory: /
@@ -25,11 +30,17 @@ updates:
       groups:
           github-actions:
               patterns: ['*']
+              update-types: [minor, patch]
 
     - package-ecosystem: docker
       directory: /docker
       schedule:
           interval: monthly
+      ignore:
+          # Node.js は LTS 版だけを使う（奇数版は LTS にならない）。メジャー更新は手動で行う
+          - dependency-name: node
+            update-types: ['version-update:semver-major']
       groups:
           docker:
               patterns: ['*']
+              update-types: [minor, patch]
