@@ -1,5 +1,7 @@
 import { Form, Head, usePage } from '@inertiajs/react';
 
+import AppLayout from '../../layouts/AppLayout';
+
 interface Exam {
     id: number;
     code: string;
@@ -31,7 +33,7 @@ export default function Create({ exams }: Props) {
     };
 
     return (
-        <>
+        <AppLayout>
             <Head title="問題の取り込み" />
 
             <main className="mx-auto flex max-w-4xl flex-col gap-8 px-6 py-10 text-gray-900">
@@ -140,6 +142,6 @@ export default function Create({ exams }: Props) {
                     )}
                 </section>
             </main>
-        </>
+        </AppLayout>
     );
 }
