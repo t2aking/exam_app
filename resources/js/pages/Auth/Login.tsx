@@ -1,21 +1,28 @@
 import { Form, Head } from '@inertiajs/react';
 
+import { Button } from '../../components/Button';
+
 export default function Login() {
     return (
         <>
             <Head title="ログイン" />
 
-            <main className="flex min-h-screen items-center justify-center bg-gray-50 px-6 text-gray-900">
-                <div className="w-full max-w-sm rounded-lg border border-gray-200 bg-white p-8 shadow-sm">
-                    <h1 className="mb-6 text-xl font-semibold">ログイン</h1>
+            <main className="flex min-h-screen items-center justify-center px-6">
+                <div className="flex w-full max-w-sm flex-col gap-6">
+                    <div className="flex flex-col gap-1">
+                        <p className="text-xl font-bold tracking-tight">想定問題集</p>
+                        <h1 className="text-sm text-ink-muted">ログインして続きから勉強する</h1>
+                    </div>
 
-                    <Form action="/login" method="post" resetOnError={['password']} className="flex flex-col gap-4">
+                    <Form
+                        action="/login"
+                        method="post"
+                        resetOnError={['password']}
+                        className="flex flex-col gap-4 rounded-md border border-rule bg-surface p-6"
+                    >
                         {({ errors, processing }) => (
                             <>
-                                <div className="flex flex-col gap-1">
-                                    <label htmlFor="email" className="text-sm font-medium">
-                                        メールアドレス
-                                    </label>
+                                <Field label="メールアドレス" name="email" error={errors.email}>
                                     <input
                                         id="email"
                                         type="email"
@@ -25,19 +32,11 @@ export default function Login() {
                                         required
                                         aria-invalid={errors.email ? true : undefined}
                                         aria-describedby={errors.email ? 'email-error' : undefined}
-                                        className="rounded-md border border-gray-300 px-3 py-2 text-sm"
+                                        className={inputClass}
                                     />
-                                    {errors.email && (
-                                        <p id="email-error" className="text-sm text-red-700">
-                                            {errors.email}
-                                        </p>
-                                    )}
-                                </div>
+                                </Field>
 
-                                <div className="flex flex-col gap-1">
-                                    <label htmlFor="password" className="text-sm font-medium">
-                                        パスワード
-                                    </label>
+                                <Field label="パスワード" name="password" error={errors.password}>
                                     <input
                                         id="password"
                                         type="password"
@@ -46,32 +45,52 @@ export default function Login() {
                                         required
                                         aria-invalid={errors.password ? true : undefined}
                                         aria-describedby={errors.password ? 'password-error' : undefined}
-                                        className="rounded-md border border-gray-300 px-3 py-2 text-sm"
+                                        className={inputClass}
                                     />
-                                    {errors.password && (
-                                        <p id="password-error" className="text-sm text-red-700">
-                                            {errors.password}
-                                        </p>
-                                    )}
-                                </div>
+                                </Field>
 
-                                <label className="flex items-center gap-2 text-sm">
-                                    <input type="checkbox" name="remember" value="1" />
+                                <label className="flex items-center gap-2 text-sm text-ink-muted">
+                                    <input type="checkbox" name="remember" value="1" className="accent-accent" />
                                     ログインしたままにする
                                 </label>
 
-                                <button
-                                    type="submit"
-                                    disabled={processing}
-                                    className="rounded-md bg-gray-900 px-4 py-2 text-sm text-white hover:bg-gray-700 disabled:opacity-50"
-                                >
-                                    {processing ? 'ログイン中…' : 'ログイン'}
-                                </button>
+                                <Button type="submit" disabled={processing} className="w-full">
+                                    {processing ? 'ログインしています…' : 'ログイン'}
+                                </Button>
                             </>
                         )}
                     </Form>
                 </div>
             </main>
         </>
+    );
+}
+
+const inputClass =
+    'rounded-md border border-rule-strong bg-surface px-3 py-2 text-sm aria-invalid:border-wrong focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20';
+
+function Field({
+    label,
+    name,
+    error,
+    children,
+}: {
+    label: string;
+    name: string;
+    error?: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <div className="flex flex-col gap-1">
+            <label htmlFor={name} className="text-sm font-medium">
+                {label}
+            </label>
+            {children}
+            {error && (
+                <p id={`${name}-error`} className="text-sm text-wrong">
+                    {error}
+                </p>
+            )}
+        </div>
     );
 }

@@ -13,7 +13,13 @@ const navigation = [
     },
 ];
 
-export default function AppLayout({ children }: { children: ReactNode }) {
+interface Props {
+    children: ReactNode;
+    // 問題を解く画面など、読むことに集中させたいページは本文の幅を狭くする
+    width?: 'default' | 'narrow';
+}
+
+export default function AppLayout({ children, width = 'default' }: Props) {
     const { props, url } = usePage<SharedProps>();
     const path = url.split('?')[0];
 
@@ -60,7 +66,11 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                     )}
                 </nav>
             </header>
-            {children}
+            <main
+                className={`mx-auto flex flex-col gap-8 px-6 py-10 ${width === 'narrow' ? 'max-w-3xl' : 'max-w-4xl'}`}
+            >
+                {children}
+            </main>
         </div>
     );
 }
