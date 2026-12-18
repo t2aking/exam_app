@@ -7,7 +7,7 @@ ignore ./node_modules
 require (
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
 	go.laravel.com v0.3.0
-	golang.org/x/text v0.44.0
+	golang.org/x/text v0.45.0
 )
 
 require (
