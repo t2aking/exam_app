@@ -3,6 +3,8 @@
 情報処理技術者試験（基本情報・応用情報）、AWS / Azure / GCP、CCNA などの資格試験に向けた、自分用の想定問題集アプリです。
 問題は JSON ファイルで取り込み、分野を選んで解く・間違えた問題を復習する・苦手を優先して出題する、といった使い方を想定しています。
 
+問題集ファイルの形式と、Claude に問題を作らせるときの指示文は [questionbank/README.md](questionbank/README.md) を参照してください。
+
 全体の方針と作業一覧は [#12](https://github.com/t2aking/exam_app/issues/12) を参照してください。
 
 ## 技術構成

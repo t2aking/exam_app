@@ -1,0 +1,149 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://github.com/t2aking/exam_app/questionbank/schema.json",
+    "title": "問題集ファイル",
+    "description": "資格試験の想定問題を取り込むためのファイル。1 ファイルに 1 つの試験の問題（全部でも一部でもよい）を入れる。",
+    "type": "object",
+    "required": ["version", "exam", "questions"],
+    "additionalProperties": false,
+    "properties": {
+        "$schema": {
+            "description": "エディタの補完用。取り込みでは使わない。",
+            "type": "string"
+        },
+        "version": {
+            "description": "この形式のバージョン。今は 1 だけ。",
+            "const": 1
+        },
+        "exam": { "$ref": "#/$defs/exam" },
+        "questions": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/$defs/question" }
+        }
+    },
+    "$defs": {
+        "exam": {
+            "type": "object",
+            "required": ["code", "name"],
+            "additionalProperties": false,
+            "properties": {
+                "code": {
+                    "description": "試験を見分けるコード。小文字英数字とハイフン（例: aws-saa, ipa-fe）。一度決めたら変えない。",
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 64
+                },
+                "name": {
+                    "description": "画面に表示する試験名。後から変えてよい。",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
+                }
+            }
+        },
+        "question": {
+            "type": "object",
+            "required": ["id", "category", "format", "body", "choices"],
+            "additionalProperties": false,
+            "properties": {
+                "id": {
+                    "description": "試験の中で一意な問題 ID。再取り込みのときはこの ID で上書きする。一度決めたら変えない。",
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9._-]+$",
+                    "maxLength": 255
+                },
+                "category": {
+                    "description": "分野名。同じ試験の中で同じ名前の分野にまとめられる。",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
+                },
+                "format": {
+                    "description": "single: 正解が 1 つ。multiple: 正解が 2 つ以上（すべて選ぶと正解）。",
+                    "enum": ["single", "multiple"]
+                },
+                "body": {
+                    "description": "問題文（Markdown。コードブロック・表を使える）。",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "choices": {
+                    "description": "選択肢。並び順は表示順（シャッフルしない問題の場合）。",
+                    "type": "array",
+                    "minItems": 2,
+                    "items": { "$ref": "#/$defs/choice" }
+                },
+                "explanation": {
+                    "description": "問題全体の解説（Markdown）。選択肢を記号（A/B…）で指さないこと。",
+                    "type": "string"
+                },
+                "fixed_choice_order": {
+                    "description": "true のとき選択肢をシャッフルしない（「上記のすべて」など順序に意味がある問題用）。",
+                    "type": "boolean",
+                    "default": false
+                },
+                "retired": {
+                    "description": "true のとき出題対象から外す（解答履歴は残る）。",
+                    "type": "boolean",
+                    "default": false
+                }
+            },
+            "allOf": [
+                {
+                    "if": { "properties": { "format": { "const": "single" } } },
+                    "then": {
+                        "properties": {
+                            "choices": {
+                                "contains": { "$ref": "#/$defs/correctChoice" },
+                                "minContains": 1,
+                                "maxContains": 1
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": { "properties": { "format": { "const": "multiple" } } },
+                    "then": {
+                        "properties": {
+                            "choices": {
+                                "contains": { "$ref": "#/$defs/correctChoice" },
+                                "minContains": 2
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        "choice": {
+            "type": "object",
+            "required": ["key", "body", "correct"],
+            "additionalProperties": false,
+            "properties": {
+                "key": {
+                    "description": "問題の中で一意な選択肢キー（例: a, b, c, d）。解答履歴はこのキーで記録するので、一度決めたら変えない。",
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]+$",
+                    "maxLength": 64
+                },
+                "body": {
+                    "description": "選択肢の本文（Markdown）。",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "correct": {
+                    "description": "正解なら true。",
+                    "type": "boolean"
+                },
+                "explanation": {
+                    "description": "この選択肢についての解説（Markdown、任意）。",
+                    "type": "string"
+                }
+            }
+        },
+        "correctChoice": {
+            "properties": { "correct": { "const": true } },
+            "required": ["correct"]
+        }
+    }
+}
