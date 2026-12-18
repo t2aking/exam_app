@@ -25,7 +25,7 @@ const counts = [
 export default function Create({ exams }: { exams: Exam[] }) {
     const [examId, setExamId] = useState(exams.find((e) => total(e) > 0)?.id ?? exams[0]?.id);
     const exam = exams.find((e) => e.id === examId);
-    const [mode, setMode] = useState<'category' | 'review'>('category');
+    const [mode, setMode] = useState<'category' | 'review' | 'weak'>('category');
     const reviews = exam ? reviewTotal(exam) : 0;
 
     return (
@@ -92,8 +92,20 @@ export default function Create({ exams }: { exams: Exam[] }) {
                                         復習（間違えた問題）
                                         <span className="text-gray-500 tabular-nums">（{reviews} 問）</span>
                                     </label>
+                                    <label className="flex items-center gap-2 text-sm">
+                                        <input
+                                            type="radio"
+                                            name="mode"
+                                            value="weak"
+                                            checked={mode === 'weak'}
+                                            onChange={() => setMode('weak')}
+                                        />
+                                        苦手を優先して出題
+                                    </label>
                                     <p className="text-xs text-gray-500">
-                                        間違えた問題は、そのあと 2 回続けて正解するまで復習の対象に残ります。
+                                        {mode === 'weak'
+                                            ? '正答率の低い分野の問題、最後に間違えた問題、まだ解いていない問題ほど出やすくなります。'
+                                            : '間違えた問題は、そのあと 2 回続けて正解するまで復習の対象に残ります。'}
                                     </p>
                                     {errors.mode && <p className="text-sm text-red-700">{errors.mode}</p>}
                                 </fieldset>
