@@ -2,6 +2,7 @@ package actions
 
 import (
 	"context"
+	"time"
 
 	"go.laravel.com/model"
 
@@ -34,6 +35,8 @@ type ExamSummary struct {
 	Name           string            `json:"name"`
 	QuestionsCount int               `json:"questions_count"`
 	ReviewCount    int               `json:"review_count"`
+	Mastery        Mastery           `json:"mastery"`
+	RecentDays     []DayStat         `json:"recent_days"` // 直近 RecentDays 日（古い順）
 	Categories     []CategorySummary `json:"categories"`
 	Tally
 }
@@ -47,8 +50,9 @@ type CategorySummary struct {
 	Tally
 }
 
-// ExamSummaries は、試験ごと・分野ごとの問題数、正答率、復習待ちの数を返す。廃止した問題は数えない。
-func ExamSummaries(ctx context.Context) ([]ExamSummary, error) {
+// ExamSummaries は、試験ごと・分野ごとの問題数、正答率、復習待ちの数と、
+// 試験ごとの習熟度の内訳・直近の日ごとの解答数を返す。廃止した問題は数えない。
+func ExamSummaries(ctx context.Context, now time.Time) ([]ExamSummary, error) {
 	exams, err := model.Query[models.Exam]().
 		WithQuery("categories", func(q *model.Builder[models.Category]) *model.Builder[models.Category] {
 			return q.OrderBy("name")
@@ -71,9 +75,12 @@ func ExamSummaries(ctx context.Context) ([]ExamSummary, error) {
 	summaries := make([]ExamSummary, 0, len(exams))
 	for _, exam := range exams {
 		summary := ExamSummary{ID: exam.ID, Name: exam.Name, Categories: []CategorySummary{}}
+		var examQuestions []models.Question
 		for _, category := range exam.Categories {
 			c := CategorySummary{ID: category.ID, Name: category.Name}
+			examQuestions = append(examQuestions, byCategory[category.ID]...)
 			for _, q := range byCategory[category.ID] {
+				summary.Mastery.count(q)
 				c.QuestionsCount++
 				c.add(tallyOf(q))
 				if models.NeedsReview(q.Attempts) {
@@ -87,6 +94,7 @@ func ExamSummaries(ctx context.Context) ([]ExamSummary, error) {
 			summary.add(c.Tally)
 			summary.Categories = append(summary.Categories, c)
 		}
+		summary.RecentDays = dailyTallies(examQuestions, startOfDay(now), RecentDays)
 		summaries = append(summaries, summary)
 	}
 

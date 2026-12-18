@@ -2,9 +2,11 @@ package feature_test
 
 import (
 	"testing"
+	"time"
 
 	"go.laravel.com/webtest"
 
+	"app/actions"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -60,4 +62,29 @@ func TestThePracticeSetupCanPreselectAnExamAndMode(t *testing.T) {
 		AssertOK().
 		AssertProp("selected.exam_id", exam.ID).
 		AssertProp("selected.mode", "weak")
+}
+
+func TestTheHomePageShowsRecentActivityAndMastery(t *testing.T) {
+	client := tests.LoggedIn(t)
+	client.TravelTo(statsNow)
+	_, category := examWithCategory(client)
+	answered := client.Create(factories.Question.For("category", category))
+	answerAt(client, answered, time.Date(2026, 12, 17, 15, 30, 0, 0, time.UTC), true) // 日本時間 12/18（今日）
+	answerAt(client, answered, time.Date(2026, 11, 19, 3, 0, 0, 0, time.UTC), false)  // 日本時間 11/19（30 日前、範囲内）
+	answerAt(client, answered, time.Date(2026, 11, 18, 3, 0, 0, 0, time.UTC), false)  // 日本時間 11/18（範囲外）
+	wrongLongAgo := client.Create(factories.Question.For("category", category))
+	answerAt(client, wrongLongAgo, time.Date(2026, 10, 1, 3, 0, 0, 0, time.UTC), false) // 範囲外だが復習待ちには数える
+	client.Create(factories.Question.For("category", category))                         // 未解答
+
+	client.Get("/").
+		AssertOK().
+		AssertInertiaMatches(func(props *webtest.JSON) {
+			props.First("exams", func(e *webtest.JSON) {
+				e.Count("recent_days", actions.RecentDays).
+					Equals("mastery", map[string]any{"unanswered": 1, "review": 2, "mastered": 0}).
+					Etc()
+			}).Etc()
+		}).
+		AssertProp("exams.0.recent_days.29", map[string]any{"date": "2026-12-18", "answered": 1, "correct": 1}).
+		AssertProp("exams.0.recent_days.0", map[string]any{"date": "2026-11-19", "answered": 1, "correct": 0})
 }
