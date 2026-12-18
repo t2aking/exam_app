@@ -2,6 +2,8 @@ import { Head } from '@inertiajs/react';
 
 import { ButtonLink } from '../components/Button';
 import Card from '../components/Card';
+import ActivityChart, { type DayStat } from '../components/charts/ActivityChart';
+import MasteryBar, { type Mastery } from '../components/charts/MasteryBar';
 import PageHeader from '../components/PageHeader';
 import AppLayout from '../layouts/AppLayout';
 
@@ -22,6 +24,8 @@ interface ExamSummary {
     review_count: number;
     answered: number;
     correct: number;
+    mastery: Mastery;
+    recent_days: DayStat[];
     categories: CategorySummary[];
 }
 
@@ -61,6 +65,22 @@ function ExamCard({ exam }: { exam: ExamSummary }) {
                         tone={exam.review_count > 0 ? 'caution' : undefined}
                     />
                 </dl>
+            </div>
+
+            <div className="grid gap-6 border-y border-rule py-5 md:grid-cols-2">
+                <section className="flex flex-col gap-2">
+                    <h3 className="flex items-baseline justify-between text-sm">
+                        <span className="font-medium">直近 30 日の解答数</span>
+                        <span className="text-ink-muted tabular-nums">
+                            合計 {exam.recent_days.reduce((sum, d) => sum + d.answered, 0)} 問
+                        </span>
+                    </h3>
+                    <ActivityChart days={exam.recent_days} />
+                </section>
+                <section className="flex flex-col gap-3">
+                    <h3 className="text-sm font-medium">習熟度</h3>
+                    <MasteryBar mastery={exam.mastery} />
+                </section>
             </div>
 
             <div className="flex flex-wrap gap-3">

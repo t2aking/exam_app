@@ -38,6 +38,9 @@
     --color-caution: #9a6514;
     --color-caution-soft: #fbf1df;
 
+    /* グラフの棒・線。藍の系統で、データの印として読みやすい明るさにしたもの（dataviz の検証済み） */
+    --color-chart: #3556b0;
+
     /* 蛍光マーカー。覚えるべきものにだけ引く */
     --color-marker: #ffe86b;
 
