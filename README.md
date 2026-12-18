@@ -59,3 +59,11 @@ http://localhost:8000 を開くとアプリが表示されます。問題の取�
 Laravel Go は 0.x のベータ版で、1.0 までに破壊的変更が入る可能性があります。更新するときは、同梱の `upgrade.md` を確認しながら意識的に行います（手順は `.agents/skills/upgrading-laravel-go/` を参照）。
 
 Laravel CLI のバージョンは `docker/Dockerfile` の `LARAVEL_CLI_VERSION` で固定しています。
+
+## vite-plus の更新
+
+`vite-plus` は、対応する `vite` 本体（`package.json` で `npm:@voidzero-dev/vite-plus-core@…` という別名で固定）と同じ組み合わせで上げる必要があります。Dependabot は別名を書き換えられないので、この 2 つは Dependabot の対象外にしていて、手動で更新します。
+
+1. 上げたいバージョンが必要とする `vite` 本体を調べる: `docker compose run --rm app npm view vite-plus@<バージョン> dependencies.vite`
+2. `package.json` の `vite-plus` と、`vite`（`dependencies` と `overrides` の 2 か所）を書き換える
+3. `docker compose run --rm app npm install` のあと、`npm run check` と `npm run build` が通ることを確認する
