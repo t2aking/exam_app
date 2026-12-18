@@ -7,6 +7,7 @@ interface Category {
     id: number;
     name: string;
     questions_count: number;
+    review_count: number;
 }
 
 interface Exam {
@@ -24,6 +25,8 @@ const counts = [
 export default function Create({ exams }: { exams: Exam[] }) {
     const [examId, setExamId] = useState(exams.find((e) => total(e) > 0)?.id ?? exams[0]?.id);
     const exam = exams.find((e) => e.id === examId);
+    const [mode, setMode] = useState<'category' | 'review'>('category');
+    const reviews = exam ? reviewTotal(exam) : 0;
 
     return (
         <AppLayout>
@@ -53,13 +56,46 @@ export default function Create({ exams }: { exams: Exam[] }) {
                                                 name="exam_id"
                                                 value={e.id}
                                                 checked={e.id === examId}
-                                                onChange={() => setExamId(e.id)}
+                                                onChange={() => {
+                                                    setExamId(e.id);
+                                                    setMode('category');
+                                                }}
                                             />
                                             {e.name}
                                             <span className="text-gray-500 tabular-nums">（{total(e)} 問）</span>
                                         </label>
                                     ))}
                                     {errors.exam_id && <p className="text-sm text-red-700">{errors.exam_id}</p>}
+                                </fieldset>
+
+                                <fieldset className="flex flex-col gap-2">
+                                    <legend className="mb-2 text-sm font-medium">出題のしかた</legend>
+                                    <label className="flex items-center gap-2 text-sm">
+                                        <input
+                                            type="radio"
+                                            name="mode"
+                                            value="category"
+                                            checked={mode === 'category'}
+                                            onChange={() => setMode('category')}
+                                        />
+                                        選んだ分野から出題
+                                    </label>
+                                    <label className="flex items-center gap-2 text-sm">
+                                        <input
+                                            type="radio"
+                                            name="mode"
+                                            value="review"
+                                            checked={mode === 'review'}
+                                            onChange={() => setMode('review')}
+                                            disabled={reviews === 0}
+                                        />
+                                        復習（間違えた問題）
+                                        <span className="text-gray-500 tabular-nums">（{reviews} 問）</span>
+                                    </label>
+                                    <p className="text-xs text-gray-500">
+                                        間違えた問題は、そのあと 2 回続けて正解するまで復習の対象に残ります。
+                                    </p>
+                                    {errors.mode && <p className="text-sm text-red-700">{errors.mode}</p>}
                                 </fieldset>
 
                                 {exam && (
@@ -76,7 +112,8 @@ export default function Create({ exams }: { exams: Exam[] }) {
                                                 />
                                                 {c.name}
                                                 <span className="text-gray-500 tabular-nums">
-                                                    （{c.questions_count} 問）
+                                                    （{c.questions_count} 問
+                                                    {c.review_count > 0 && ` ・ 復習 ${c.review_count} 問`}）
                                                 </span>
                                             </label>
                                         ))}
@@ -124,4 +161,8 @@ export default function Create({ exams }: { exams: Exam[] }) {
 
 function total(exam: Exam) {
     return exam.categories.reduce((sum, c) => sum + c.questions_count, 0);
+}
+
+function reviewTotal(exam: Exam) {
+    return exam.categories.reduce((sum, c) => sum + c.review_count, 0);
 }
