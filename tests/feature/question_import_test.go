@@ -18,7 +18,7 @@ import (
 const importPage = "/question-imports/create"
 
 func TestTheImportPageListsTheExams(t *testing.T) {
-	client := tests.New(t)
+	client := tests.LoggedIn(t)
 	exam := client.Create(factories.Exam, func(e *models.Exam) { e.Name = "AWS SAA" })
 	category := client.Create(factories.Category.For("exam", exam))
 	client.CreateMany(2, factories.Question.For("category", category))
@@ -31,7 +31,7 @@ func TestTheImportPageListsTheExams(t *testing.T) {
 }
 
 func TestImportingTheSampleFileCreatesItsQuestions(t *testing.T) {
-	client := tests.New(t)
+	client := tests.LoggedIn(t)
 
 	upload(t, client, sampleFile(t)).
 		AssertRedirect(importPage).
@@ -54,7 +54,7 @@ func TestImportingTheSampleFileCreatesItsQuestions(t *testing.T) {
 }
 
 func TestReimportingOverwritesQuestionsAndKeepsTheirAttempts(t *testing.T) {
-	client := tests.New(t)
+	client := tests.LoggedIn(t)
 	file := sampleFile(t)
 	upload(t, client, file)
 	attempt := client.Create(factories.Attempt.For("question", findQuestion(t, client, "net-001")))
@@ -80,7 +80,7 @@ func TestReimportingOverwritesQuestionsAndKeepsTheirAttempts(t *testing.T) {
 }
 
 func TestReimportingKeepsQuestionsLeftOutOfTheFile(t *testing.T) {
-	client := tests.New(t)
+	client := tests.LoggedIn(t)
 	file := sampleFile(t)
 	upload(t, client, file)
 
@@ -92,7 +92,7 @@ func TestReimportingKeepsQuestionsLeftOutOfTheFile(t *testing.T) {
 }
 
 func TestAnInvalidFileImportsNothingAndNamesTheQuestion(t *testing.T) {
-	client := tests.New(t)
+	client := tests.LoggedIn(t)
 	file := sampleFile(t)
 	questionAt(file, 2)["id"] = "net-001"
 	delete(choiceAt(file, 3, 0), "body")
@@ -109,7 +109,7 @@ func TestAnInvalidFileImportsNothingAndNamesTheQuestion(t *testing.T) {
 }
 
 func TestDuplicateQuestionIDsImportNothing(t *testing.T) {
-	client := tests.New(t)
+	client := tests.LoggedIn(t)
 	file := sampleFile(t)
 	questionAt(file, 2)["id"] = "net-001"
 
@@ -123,7 +123,7 @@ func TestDuplicateQuestionIDsImportNothing(t *testing.T) {
 }
 
 func TestAFileThatIsNotJSONImportsNothing(t *testing.T) {
-	client := tests.New(t)
+	client := tests.LoggedIn(t)
 
 	client.Upload("/question-imports", nil, webtest.File{Field: "file", Name: "questions.json", Content: []byte("not json")}).
 		AssertRedirect(importPage)
@@ -132,7 +132,7 @@ func TestAFileThatIsNotJSONImportsNothing(t *testing.T) {
 }
 
 func TestImportingNeedsAFile(t *testing.T) {
-	client := tests.New(t)
+	client := tests.LoggedIn(t)
 
 	client.From(importPage).Upload("/question-imports", nil).AssertRedirectBackWithErrors("file")
 }

@@ -3,20 +3,30 @@ package routes
 import (
 	"net/http"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
 	"app/handlers/questionimports"
+	"app/handlers/sessions"
 	"app/handlers/welcome"
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
-	route.Get("/", welcome.Show)
+	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
+		route.Get("/login", sessions.Create).Name("login")
+		route.Post("/login", sessions.Store)
+	})
 
-	route.Resource("question-imports", routing.Resource{
-		Create: questionimports.Create,
-		Store:  questionimports.Store,
+	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
+		route.Get("/", welcome.Show).Name("home")
+		route.Post("/logout", sessions.Destroy).Name("logout")
+
+		route.Resource("question-imports", routing.Resource{
+			Create: questionimports.Create,
+			Store:  questionimports.Store,
+		})
 	})
 
 	route.Fallback(func(*web.Request) *web.Response {

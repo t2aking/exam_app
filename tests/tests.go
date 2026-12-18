@@ -6,6 +6,7 @@ import (
 	"go.laravel.com/laraveltest"
 
 	"app/bootstrap"
+	"app/database/factories"
 )
 
 func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
@@ -31,4 +32,12 @@ func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 	}, with...)
 
 	return laraveltest.New(t, bootstrap.Options(), with...)
+}
+
+// LoggedIn は、本人のアカウントでログインしたクライアントを返す。
+func LoggedIn(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
+	client := New(t, with...)
+	user := client.Create(factories.User)
+
+	return client.ActingAs(&user)
 }

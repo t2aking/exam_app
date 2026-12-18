@@ -30,9 +30,14 @@ docker compose run --rm app npm ci
 docker compose run --rm app laravel key:generate
 docker compose run --rm app laravel migrate
 
-# 4. 開発サーバーを起動する（Go のサーバー・キューワーカー・Vite がまとめて起動）
+# 4. ログイン用のアカウントを作る（1 つだけ作れます。パスワードは入力を求められます）
+docker compose run --rm app laravel user:create --name=わたし --email=me@example.com
+
+# 5. 開発サーバーを起動する（Go のサーバー・キューワーカー・Vite がまとめて起動）
 docker compose up
 ```
+
+`user:create` の名前とメールアドレスは、オプションを省くと入力を求められます。ただし Laravel Go 0.3 の入力欄は、日本語をまとめて入力すると文字化けすることがあります（化けた場合は入力し直しを求めます）。日本語の名前はオプションで指定するのが確実です。
 
 http://localhost:8000 を開くとアプリが表示されます。問題の取り込みは http://localhost:8000/question-imports/create から行います（[questionbank/examples/sample.json](questionbank/examples/sample.json) で試せます）。`.go` ファイルや `.env` を変更すると自動で再ビルドされ、フロントエンドの変更はホットリロードされます。
 
@@ -53,6 +58,8 @@ http://localhost:8000 を開くとアプリが表示されます。問題の取�
 ## データのバックアップ
 
 学習記録はすべて `storage/database.sqlite` に入っています。このファイルをコピーすればバックアップになります（Git の管理対象外です）。
+
+コピーや Mac 側からの `sqlite3` での操作は、開発サーバーを止めてから行ってください。コンテナが DB を開いている間に Mac 側から開くと、ロックが共有されず `disk I/O error` になったり、DB が壊れたりすることがあります。
 
 ## Laravel Go の更新
 
