@@ -64,7 +64,18 @@ func Create(r *web.Request) *web.Response {
 		setups = append(setups, setup)
 	}
 
-	return inertia.Render("Practice/Create", inertia.Props{"exams": setups})
+	selected, err := r.Query[Selection]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Practice/Create", inertia.Props{"exams": setups, "selected": selected})
+}
+
+// Selection は、ホーム画面などから開いたときに最初に選んでおく試験と出題のしかた。
+type Selection struct {
+	ExamID int64  `json:"exam_id"`
+	Mode   string `json:"mode"`
 }
 
 type examSetup struct {

@@ -22,10 +22,19 @@ const counts = [
     { value: 0, label: '全部' },
 ];
 
-export default function Create({ exams }: { exams: Exam[] }) {
-    const [examId, setExamId] = useState(exams.find((e) => total(e) > 0)?.id ?? exams[0]?.id);
+interface Selected {
+    exam_id: number;
+    mode: string;
+}
+
+export default function Create({ exams, selected }: { exams: Exam[]; selected: Selected }) {
+    const [examId, setExamId] = useState(
+        exams.find((e) => e.id === selected.exam_id)?.id ?? exams.find((e) => total(e) > 0)?.id ?? exams[0]?.id,
+    );
     const exam = exams.find((e) => e.id === examId);
-    const [mode, setMode] = useState<'category' | 'review' | 'weak'>('category');
+    const [mode, setMode] = useState<'category' | 'review' | 'weak'>(
+        selected.mode === 'review' || selected.mode === 'weak' ? selected.mode : 'category',
+    );
     const reviews = exam ? reviewTotal(exam) : 0;
 
     return (
