@@ -20,6 +20,7 @@ type StartForm struct {
 	ExamID      int64   `json:"exam_id"`
 	CategoryIDs []int64 `json:"category_ids"`
 	Count       int     `json:"count"`
+	Mode        string  `json:"mode"`
 }
 
 func (f *StartForm) Rules() validation.Rules {
@@ -30,6 +31,7 @@ func (f *StartForm) Rules() validation.Rules {
 		),
 		rule.Field(&f.CategoryIDs, rule.Required.Message("分野を 1 つ以上選んでください。")),
 		rule.Field(&f.Count, rule.In(0, 10, 20).Message("出題数を選んでください。")),
+		rule.Field(&f.Mode, rule.In("", actions.ModeCategory, actions.ModeReview).Message("出題のしかたを選んでください。")),
 	)
 }
 
@@ -44,7 +46,38 @@ func Create(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Practice/Create", inertia.Props{"exams": exams})
+	setups := make([]examSetup, 0, len(exams))
+	for _, exam := range exams {
+		reviews, err := actions.ReviewCounts(r, exam.ID)
+		if err != nil {
+			return web.Fail(err)
+		}
+		setup := examSetup{ID: exam.ID, Name: exam.Name}
+		for _, c := range exam.Categories {
+			setup.Categories = append(setup.Categories, categorySetup{
+				ID:             c.ID,
+				Name:           c.Name,
+				QuestionsCount: *c.ActiveQuestionsCount,
+				ReviewCount:    reviews[c.ID],
+			})
+		}
+		setups = append(setups, setup)
+	}
+
+	return inertia.Render("Practice/Create", inertia.Props{"exams": setups})
+}
+
+type examSetup struct {
+	ID         int64           `json:"id"`
+	Name       string          `json:"name"`
+	Categories []categorySetup `json:"categories"`
+}
+
+type categorySetup struct {
+	ID             int64  `json:"id"`
+	Name           string `json:"name"`
+	QuestionsCount int    `json:"questions_count"`
+	ReviewCount    int    `json:"review_count"`
 }
 
 func Store(r *web.Request) *web.Response {
@@ -53,11 +86,15 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	practice, err := actions.StartPractice(r, form.ExamID, form.CategoryIDs, form.Count)
+	practice, err := actions.StartPractice(r, form.ExamID, form.CategoryIDs, form.Count, form.Mode)
 	if err != nil {
 		return web.Fail(err)
 	}
 	if len(practice.QuestionIDs) == 0 {
+		if practice.Mode == actions.ModeReview {
+			return web.Invalid("mode", "選んだ分野には復習する問題がありません。")
+		}
+
 		return web.Invalid("category_ids", "選んだ分野には出題できる問題がありません。")
 	}
 
@@ -101,6 +138,7 @@ func Show(r *web.Request) *web.Response {
 
 	return inertia.Render("Practice/Show", inertia.Props{
 		"exam":      exam.Name,
+		"mode":      practice.Mode,
 		"questions": inOrder(questions, practice.QuestionIDs),
 	})
 }

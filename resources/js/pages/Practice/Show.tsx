@@ -37,10 +37,11 @@ interface Outcome {
 
 interface Props {
     exam: string;
+    mode: 'category' | 'review';
     questions: Question[];
 }
 
-export default function Show({ exam, questions }: Props) {
+export default function Show({ exam, mode, questions }: Props) {
     const [index, setIndex] = useState(0);
     const [selected, setSelected] = useState<string[]>([]);
     const [result, setResult] = useState<AnswerResult | null>(null);
@@ -120,6 +121,9 @@ export default function Show({ exam, questions }: Props) {
             <main className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-8">
                 <header className="flex items-baseline justify-between gap-4 text-sm text-gray-600">
                     <span>
+                        {mode === 'review' && (
+                            <span className="mr-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-900">復習</span>
+                        )}
                         {exam} ・ {question.category}
                     </span>
                     <span className="tabular-nums">
