@@ -13,6 +13,7 @@ import (
 const (
 	StatsDays  = 365 // 日ごとの集計の日数（今日を含む）
 	StatsWeeks = 12  // 週ごとの集計の週数（今週を含む）
+	RecentDays = 30  // ホームに出す直近の日数（今日を含む）
 )
 
 // 日付は日本時間の 0 時で区切り、週は月曜から始める。
@@ -35,14 +36,30 @@ type WeekStat struct {
 	Tally
 }
 
-// CategoryMastery は分野ごとの習熟度。出題対象の問題を、未解答・復習待ち・正解済みのどれか 1 つに分ける。
+// Mastery は習熟度の内訳。出題対象の問題を、未解答・復習待ち・正解済みのどれか 1 つに分けた数。
+type Mastery struct {
+	Unanswered int `json:"unanswered"`
+	Review     int `json:"review"`
+	Mastered   int `json:"mastered"`
+}
+
+func (m *Mastery) count(q models.Question) {
+	switch {
+	case len(q.Attempts) == 0:
+		m.Unanswered++
+	case models.NeedsReview(q.Attempts):
+		m.Review++
+	default:
+		m.Mastered++
+	}
+}
+
+// CategoryMastery は分野ごとの習熟度と、すべての解答からの正答率。
 type CategoryMastery struct {
-	ID         int64    `json:"id"`
-	Name       string   `json:"name"`
-	Unanswered int      `json:"unanswered"`
-	Review     int      `json:"review"`
-	Mastered   int      `json:"mastered"`
-	Accuracy   *float64 `json:"accuracy"`
+	ID       int64    `json:"id"`
+	Name     string   `json:"name"`
+	Accuracy *float64 `json:"accuracy"`
+	Mastery
 	Tally
 }
 
@@ -59,10 +76,7 @@ func LearningStatsFor(ctx context.Context, examID int64, now time.Time) (Learnin
 	}
 
 	today := startOfDay(now)
-	days := make([]DayStat, StatsDays)
-	for i := range days {
-		days[i].Date = today.AddDate(0, 0, i-StatsDays+1).Format(time.DateOnly)
-	}
+	days := dailyTallies(questions, today, StatsDays)
 	thisWeek := today.AddDate(0, 0, -daysSinceMonday(today))
 	weeks := make([]WeekStat, StatsWeeks)
 	for i := range weeks {
@@ -76,25 +90,12 @@ func LearningStatsFor(ctx context.Context, examID int64, now time.Time) (Learnin
 
 	for _, q := range questions {
 		m := mastery[q.CategoryID]
-		switch {
-		case len(q.Attempts) == 0:
-			m.Unanswered++
-		case models.NeedsReview(q.Attempts):
-			m.Review++
-		default:
-			m.Mastered++
-		}
+		m.count(q)
 		m.add(tallyOf(q))
 
 		for _, a := range q.Attempts {
+			answer := tallyOfAttempt(a)
 			day := startOfDay(a.AnsweredAt)
-			answer := Tally{Answered: 1}
-			if a.Correct {
-				answer.Correct = 1
-			}
-			if i := StatsDays - 1 - daysBetween(day, today); i >= 0 && i < StatsDays {
-				days[i].add(answer)
-			}
 			week := day.AddDate(0, 0, -daysSinceMonday(day))
 			if i := StatsWeeks - 1 - daysBetween(week, thisWeek)/7; i >= 0 && i < StatsWeeks {
 				weeks[i].add(answer)
@@ -113,6 +114,31 @@ func LearningStatsFor(ctx context.Context, examID int64, now time.Time) (Learnin
 	}
 
 	return stats, nil
+}
+
+// dailyTallies は today までの n 日分（古い順）の日ごとの解答数と正解数を返す。解答のない日も含める。
+func dailyTallies(questions []models.Question, today time.Time, n int) []DayStat {
+	days := make([]DayStat, n)
+	for i := range days {
+		days[i].Date = today.AddDate(0, 0, i-n+1).Format(time.DateOnly)
+	}
+	for _, q := range questions {
+		for _, a := range q.Attempts {
+			if i := n - 1 - daysBetween(startOfDay(a.AnsweredAt), today); i >= 0 && i < n {
+				days[i].add(tallyOfAttempt(a))
+			}
+		}
+	}
+
+	return days
+}
+
+func tallyOfAttempt(a models.Attempt) Tally {
+	if a.Correct {
+		return Tally{Answered: 1, Correct: 1}
+	}
+
+	return Tally{Answered: 1}
 }
 
 func startOfDay(t time.Time) time.Time {
