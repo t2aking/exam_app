@@ -8,6 +8,8 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/practiceanswers"
+	"app/handlers/practices"
 	"app/handlers/questionimports"
 	"app/handlers/sessions"
 	"app/handlers/welcome"
@@ -22,6 +24,11 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
 		route.Get("/", welcome.Show).Name("home")
 		route.Post("/logout", sessions.Destroy).Name("logout")
+
+		route.Get("/practice/create", practices.Create).Name("practice.create")
+		route.Post("/practice", practices.Store)
+		route.Get("/practice", practices.Show).Name("practice.show")
+		route.Post("/practice/answers", practiceanswers.Store)
 
 		route.Resource("question-imports", routing.Resource{
 			Create: questionimports.Create,

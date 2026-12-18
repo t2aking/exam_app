@@ -2,6 +2,7 @@ package models
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"go.laravel.com/db"
@@ -66,4 +67,31 @@ func examOfCategory(ctx context.Context, categoryID int64) (int64, error) {
 	}
 
 	return category.ExamID, nil
+}
+
+// Active は出題対象（廃止されていない）の問題に絞る。
+func (Question) Active(q *model.Builder[Question]) *model.Builder[Question] {
+	return q.WhereNull("retired_at")
+}
+
+// CorrectKeys は正解の選択肢キーを表示順で返す。Choices を読み込んでおくこと。
+func (q Question) CorrectKeys() []string {
+	var keys []string
+	for _, c := range q.Choices {
+		if c.Correct {
+			keys = append(keys, c.Key)
+		}
+	}
+
+	return keys
+}
+
+// IsAnsweredBy は、選んだキーの組が正解の組とちょうど一致するかを返す（複数選択は完全一致）。
+func (q Question) IsAnsweredBy(keys []string) bool {
+	want := q.CorrectKeys()
+	got := slices.Clone(keys)
+	slices.Sort(want)
+	slices.Sort(got)
+
+	return slices.Equal(slices.Compact(got), want) && len(got) == len(keys)
 }

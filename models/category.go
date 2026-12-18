@@ -11,4 +11,7 @@ type Category struct {
 
 	Exam      *Exam      `json:"exam,omitzero" model:"belongs_to"`
 	Questions []Question `json:"questions,omitzero" model:"has_many"`
+
+	ActiveQuestions      []Question `json:"active_questions,omitzero" model:"has_many,scope=Active"`
+	ActiveQuestionsCount *int       `json:"questions_count,omitzero" model:"count"`
 }
