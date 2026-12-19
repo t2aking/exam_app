@@ -35,3 +35,19 @@ func NeedsReview(attempts []Attempt) bool {
 
 	return wrong && streak < ReviewStreak
 }
+
+// ReviewRemaining は、復習対象から外れるまでにあと何回続けて正解すればよいか。復習対象でなければ 0。
+func ReviewRemaining(attempts []Attempt) int {
+	if !NeedsReview(attempts) {
+		return 0
+	}
+	streak := 0
+	for _, a := range attempts {
+		streak++
+		if !a.Correct {
+			streak = 0
+		}
+	}
+
+	return ReviewStreak - streak
+}
