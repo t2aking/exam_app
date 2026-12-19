@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/examquestions"
 	"app/handlers/examstats"
 	"app/handlers/home"
 	"app/handlers/practiceanswers"
@@ -27,6 +28,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Post("/logout", sessions.Destroy).Name("logout")
 
 		route.Get("/exams/{exam}/stats", examstats.Show).Name("exams.stats")
+		route.Get("/exams/{exam}/questions", examquestions.Index).Name("exams.questions")
 
 		route.Get("/practice/create", practices.Create).Name("practice.create")
 		route.Post("/practice", practices.Store)

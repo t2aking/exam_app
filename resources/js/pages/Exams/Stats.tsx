@@ -34,9 +34,14 @@ export default function Stats({ exam, stats }: Props) {
                 title="学習の記録"
                 description={exam.name}
                 actions={
-                    <ButtonLink href="/" variant="secondary">
-                        ホームに戻る
-                    </ButtonLink>
+                    <>
+                        <ButtonLink href={`/exams/${exam.id}/questions`} variant="secondary">
+                            問題の一覧
+                        </ButtonLink>
+                        <ButtonLink href="/" variant="secondary">
+                            ホームに戻る
+                        </ButtonLink>
+                    </>
                 }
             />
 

@@ -44,10 +44,10 @@ type Mastery struct {
 }
 
 func (m *Mastery) count(q models.Question) {
-	switch {
-	case len(q.Attempts) == 0:
+	switch StatusOf(q) {
+	case StatusUnanswered:
 		m.Unanswered++
-	case models.NeedsReview(q.Attempts):
+	case StatusReview:
 		m.Review++
 	default:
 		m.Mastered++
