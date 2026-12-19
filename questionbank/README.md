@@ -90,4 +90,12 @@
 - 太字（**…**）の閉じの ** の直前に「）」「」」などの記号を置かない（太字にならないため）。記号は ** の外に出す
 ````
 
+取り込む前に、取り込みと同じチェックだけを行うこともできます（取り込みはしません）。
+
+```sh
+docker compose run --rm app laravel questions:check storage/app/private/question-banks/aws-saa.json
+```
+
+このリポジトリで Claude Code を使う場合は、「○○の想定問題を作って」と頼むと、問題作成のスキル（`.claude/skills/create-exam-questions/`）がこの形式・ルール・チェックに沿って問題集ファイルを作ります。
+
 作ったファイルはアプリの取り込み画面から読み込みます。内容に誤りを見つけたら、JSON を直して同じファイルを取り込み直してください。
