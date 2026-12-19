@@ -185,10 +185,14 @@ export default function Questions({ exam, categories, filters, questions }: Prop
                             {questions.data.map((q) => (
                                 <tr key={q.id} className="border-b border-rule align-top last:border-0">
                                     <td className="py-3 pr-4 pl-6 font-mono text-xs whitespace-nowrap">
-                                        {q.external_id}
+                                        <Link href={`/questions/${q.id}`} className="text-accent hover:underline">
+                                            {q.external_id}
+                                        </Link>
                                     </td>
                                     <td className="py-3 pr-4">
-                                        <p className="line-clamp-2">{q.excerpt}</p>
+                                        <Link href={`/questions/${q.id}`} className="line-clamp-2 hover:text-accent">
+                                            {q.excerpt}
+                                        </Link>
                                         <p className="mt-1 text-xs text-ink-faint">{q.category}</p>
                                     </td>
                                     <td className="py-3 pr-4 whitespace-nowrap">

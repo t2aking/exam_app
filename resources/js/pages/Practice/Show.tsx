@@ -214,7 +214,16 @@ export default function Show({ exam, mode, questions }: Props) {
                             <Markdown>{result.explanation}</Markdown>
                         </div>
                     )}
-                    <div className="flex items-center justify-end gap-3">
+                    <div className="flex flex-wrap items-center justify-end gap-3">
+                        {/* 解いている途中の状態を失わないよう、別のタブで開く */}
+                        <a
+                            href={`/questions/${question.id}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="mr-auto text-sm text-ink-muted hover:text-accent hover:underline"
+                        >
+                            この問題の詳細と解答履歴 ↗
+                        </a>
                         <span className="text-xs text-ink-faint">Enter キーでも進めます</span>
                         <Button onClick={next}>{isLast ? '結果を見る' : '次の問題へ'}</Button>
                     </div>
