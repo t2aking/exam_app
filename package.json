@@ -38,6 +38,9 @@
         "vite-plus": "1.10.0"
     },
     "overrides": {
+        "@tailwindcss/typography": {
+            "postcss-selector-parser": "^6.1.5"
+        },
         "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000"
     },
     "engines": {
