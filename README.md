@@ -50,6 +50,7 @@ http://localhost:8000 を開くとホーム画面が表示されます。試験�
 | テスト | `docker compose run --rm app go test ./...` |
 | Go の静的チェック | `docker compose run --rm app go vet ./...` |
 | フロントの lint / 整形 / 型チェック | `docker compose run --rm app npm run check` |
+| 問題集ファイルのチェック（取り込みはしない） | `docker compose run --rm app laravel questions:check <ファイル>` |
 | マイグレーション | `docker compose run --rm app laravel migrate` |
 | ルート一覧 | `docker compose run --rm app laravel route:list` |
 | コマンド一覧 | `docker compose run --rm app laravel list` |
