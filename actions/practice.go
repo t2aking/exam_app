@@ -4,6 +4,7 @@ import (
 	"context"
 	"math/rand/v2"
 	"slices"
+	"strconv"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -18,13 +19,32 @@ const (
 	ModeReview     = "review"     // 復習対象（models.NeedsReview）だけを出題
 	ModeWeak       = "weak"       // 苦手なものほど選ばれやすく出題（weakness.go）
 	ModeBookmarked = "bookmarked" // 「あとで見直す」印の付いた問題だけを出題
+	ModeRetry      = "retry"      // 直前の回で間違えた問題だけを解き直す
 )
 
 // Practice は 1 回分の出題。HTTP セッションに入れて、解答を受け付ける問題を決める。
 type Practice struct {
+	ID          string  `json:"id"` // 回ごとに変わる。画面はこれが変わったら最初から表示し直す
 	ExamID      int64   `json:"exam_id"`
 	Mode        string  `json:"mode"`
 	QuestionIDs []int64 `json:"question_ids"`
+	WrongIDs    []int64 `json:"wrong_ids,omitempty"` // この回で、最後の解答が不正解だった問題
+}
+
+// Record は解答の正誤を覚える。同じ問題に何度か答えたときは最後の解答で決まる。
+func (p *Practice) Record(questionID int64, correct bool) {
+	p.WrongIDs = slices.DeleteFunc(p.WrongIDs, func(id int64) bool { return id == questionID })
+	if !correct {
+		p.WrongIDs = append(p.WrongIDs, questionID)
+	}
+}
+
+// Retry は、この回で間違えた問題だけを並べ替えた新しい回を返す。
+func (p Practice) Retry() Practice {
+	ids := slices.Clone(p.WrongIDs)
+	rand.Shuffle(len(ids), func(i, j int) { ids[i], ids[j] = ids[j], ids[i] })
+
+	return Practice{ID: newPracticeID(), ExamID: p.ExamID, Mode: ModeRetry, QuestionIDs: ids}
 }
 
 func (p Practice) Includes(questionID int64) bool {
@@ -39,6 +59,17 @@ func (p Practice) Includes(questionID int64) bool {
 
 // StartPractice は、試験の指定した分野から出題する問題をランダムに選ぶ。limit が 0 なら全部。
 func StartPractice(ctx context.Context, examID int64, categoryIDs []int64, limit int, mode string) (Practice, error) {
+	practice, err := pickPractice(ctx, examID, categoryIDs, limit, mode)
+	practice.ID = newPracticeID()
+
+	return practice, err
+}
+
+func newPracticeID() string {
+	return strconv.FormatUint(rand.Uint64(), 36)
+}
+
+func pickPractice(ctx context.Context, examID int64, categoryIDs []int64, limit int, mode string) (Practice, error) {
 	if mode == ModeReview {
 		ids, err := ReviewQuestionIDs(ctx, examID, categoryIDs)
 		if err != nil {

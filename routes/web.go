@@ -12,6 +12,7 @@ import (
 	"app/handlers/examstats"
 	"app/handlers/home"
 	"app/handlers/practiceanswers"
+	"app/handlers/practiceretries"
 	"app/handlers/practices"
 	"app/handlers/questionbookmarks"
 	"app/handlers/questionimports"
@@ -41,6 +42,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Post("/practice", practices.Store)
 		route.Get("/practice", practices.Show).Name("practice.show")
 		route.Post("/practice/answers", practiceanswers.Store)
+		route.Post("/practice/retries", practiceretries.Store)
 
 		route.Resource("question-imports", routing.Resource{
 			Create: questionimports.Create,

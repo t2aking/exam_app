@@ -37,6 +37,8 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	practice.Record(form.QuestionID, result.Correct)
+	r.Session().Put("practice", practice)
 
 	return web.JSON(result)
 }
