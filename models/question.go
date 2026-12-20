@@ -26,6 +26,8 @@ type Question struct {
 	Explanation      *string        `json:"explanation"`
 	FixedChoiceOrder bool           `json:"fixed_choice_order" db:",default"`
 	RetiredAt        *time.Time     `json:"retired_at"`
+	BookmarkedAt     *time.Time     `json:"bookmarked_at"` // 「あとで見直す」印を付けた日時
+	Note             *string        `json:"note"`          // 自分用のメモ（Markdown）
 	CreatedAt        time.Time      `json:"created_at"`
 	UpdatedAt        time.Time      `json:"updated_at"`
 

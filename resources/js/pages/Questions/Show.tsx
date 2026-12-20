@@ -1,8 +1,9 @@
-import { Head } from '@inertiajs/react';
-import type { ReactNode } from 'react';
+import { Head, useForm } from '@inertiajs/react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 
 import Badge from '../../components/Badge';
-import { ButtonLink } from '../../components/Button';
+import BookmarkButton, { toggleBookmark } from '../../components/BookmarkButton';
+import { Button, ButtonLink } from '../../components/Button';
 import Card from '../../components/Card';
 import Markdown from '../../components/Markdown';
 import PageHeader from '../../components/PageHeader';
@@ -32,6 +33,8 @@ interface Question {
     answered: number;
     correct: number;
     accuracy: number | null;
+    bookmarked: boolean;
+    note: string | null;
 }
 
 interface Attempt {
@@ -61,9 +64,15 @@ export default function Show({ question, attempts }: Props) {
                     </>
                 }
                 actions={
-                    <ButtonLink href={`/exams/${question.exam.id}/questions`} variant="secondary">
-                        問題の一覧
-                    </ButtonLink>
+                    <>
+                        <BookmarkButton
+                            marked={question.bookmarked}
+                            onClick={() => toggleBookmark(question.id, question.bookmarked)}
+                        />
+                        <ButtonLink href={`/exams/${question.exam.id}/questions`} variant="secondary">
+                            問題の一覧
+                        </ButtonLink>
+                    </>
                 }
             />
 
@@ -108,6 +117,8 @@ export default function Show({ question, attempts }: Props) {
                     </div>
                 )}
             </Card>
+
+            <Note questionId={question.id} note={question.note} />
 
             <Card padded={false} className="overflow-hidden">
                 <h2 className="px-6 pt-5 pb-3 font-bold">解答履歴</h2>
@@ -157,6 +168,65 @@ export default function Show({ question, attempts }: Props) {
                 )}
             </Card>
         </AppLayout>
+    );
+}
+
+function Note({ questionId, note }: { questionId: number; note: string | null }) {
+    const [editing, setEditing] = useState(false);
+    const form = useForm({ note: note ?? '' });
+
+    function save(e: FormEvent) {
+        e.preventDefault();
+        form.put(`/questions/${questionId}/note`, { preserveScroll: true, onSuccess: () => setEditing(false) });
+    }
+
+    function cancel() {
+        form.setData('note', note ?? '');
+        form.clearErrors();
+        setEditing(false);
+    }
+
+    return (
+        <Card className="flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-3">
+                <h2 className="font-bold">メモ</h2>
+                {!editing && (
+                    <Button variant="ghost" onClick={() => setEditing(true)}>
+                        {note ? '書き直す' : 'メモを書く'}
+                    </Button>
+                )}
+            </div>
+            {editing ? (
+                <form onSubmit={save} className="flex flex-col gap-3">
+                    <textarea
+                        aria-label="メモ"
+                        className="min-h-40 rounded-sm border border-rule-strong bg-surface px-3 py-2 text-sm focus:border-accent focus:outline-2 focus:outline-accent/30"
+                        value={form.data.note}
+                        onChange={(e) => form.setData('note', e.target.value)}
+                        placeholder="覚えておきたいポイントなど（Markdown が使えます）"
+                        autoFocus
+                    />
+                    {form.errors.note && (
+                        <p role="alert" className="text-sm text-wrong">
+                            {form.errors.note}
+                        </p>
+                    )}
+                    <div className="flex items-center gap-3">
+                        <Button type="submit" disabled={form.processing}>
+                            保存する
+                        </Button>
+                        <Button variant="ghost" onClick={cancel}>
+                            やめる
+                        </Button>
+                        <span className="ml-auto text-xs text-ink-faint">空にして保存するとメモを消します</span>
+                    </div>
+                </form>
+            ) : note ? (
+                <Markdown>{note}</Markdown>
+            ) : (
+                <p className="text-sm text-ink-faint">まだメモはありません</p>
+            )}
+        </Card>
     );
 }
 

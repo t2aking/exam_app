@@ -39,6 +39,7 @@ type QuestionFilter struct {
 	CategoryID int64  `json:"category"`
 	Status     string `json:"status"`
 	Retired    bool   `json:"retired"`
+	Bookmarked bool   `json:"bookmarked"`
 	Search     string `json:"q"`
 }
 
@@ -51,6 +52,7 @@ type QuestionRow struct {
 	Accuracy       *float64 `json:"accuracy"`
 	LastAnsweredOn *string  `json:"last_answered_on"` // 日本時間の日付
 	Retired        bool     `json:"retired"`
+	Bookmarked     bool     `json:"bookmarked"`
 	Tally
 }
 
@@ -60,6 +62,9 @@ func ListQuestions(ctx context.Context, examID int64, filter QuestionFilter) ([]
 	query := model.Query[models.Question]().WhereEq("exam_id", examID).With("category").With("choices")
 	if !filter.Retired {
 		query = models.Question{}.Active(query)
+	}
+	if filter.Bookmarked {
+		query = query.WhereNotNull("bookmarked_at")
 	}
 	if filter.CategoryID != 0 {
 		query = query.WhereEq("category_id", filter.CategoryID)
@@ -94,6 +99,7 @@ func rowOf(q models.Question, status string) QuestionRow {
 		Status:     status,
 		Accuracy:   tally.Accuracy(),
 		Retired:    q.RetiredAt != nil,
+		Bookmarked: q.BookmarkedAt != nil,
 		Tally:      tally,
 	}
 	if n := len(q.Attempts); n > 0 {

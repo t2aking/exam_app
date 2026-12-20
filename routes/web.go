@@ -13,7 +13,9 @@ import (
 	"app/handlers/home"
 	"app/handlers/practiceanswers"
 	"app/handlers/practices"
+	"app/handlers/questionbookmarks"
 	"app/handlers/questionimports"
+	"app/handlers/questionnotes"
 	"app/handlers/questions"
 	"app/handlers/sessions"
 )
@@ -31,6 +33,9 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/exams/{exam}/stats", examstats.Show).Name("exams.stats")
 		route.Get("/exams/{exam}/questions", examquestions.Index).Name("exams.questions")
 		route.Get("/questions/{question}", questions.Show).Name("questions.show")
+		route.Post("/questions/{question}/bookmark", questionbookmarks.Store)
+		route.Delete("/questions/{question}/bookmark", questionbookmarks.Destroy)
+		route.Put("/questions/{question}/note", questionnotes.Update)
 
 		route.Get("/practice/create", practices.Create).Name("practice.create")
 		route.Post("/practice", practices.Store)

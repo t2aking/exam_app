@@ -63,7 +63,8 @@ func TestEachRowShowsTheQuestionsRecord(t *testing.T) {
 					Equals("correct", 1).
 					Equals("accuracy", 0.5).
 					Equals("last_answered_on", "2026-12-18").
-					Equals("retired", false)
+					Equals("retired", false).
+					Equals("bookmarked", false)
 			}).Etc()
 		})
 }

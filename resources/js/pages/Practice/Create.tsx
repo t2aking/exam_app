@@ -11,6 +11,7 @@ interface Category {
     name: string;
     questions_count: number;
     review_count: number;
+    bookmark_count: number;
 }
 
 interface Exam {
@@ -35,10 +36,11 @@ export default function Create({ exams, selected }: { exams: Exam[]; selected: S
         exams.find((e) => e.id === selected.exam_id)?.id ?? exams.find((e) => total(e) > 0)?.id ?? exams[0]?.id,
     );
     const exam = exams.find((e) => e.id === examId);
-    const [mode, setMode] = useState<'category' | 'review' | 'weak'>(
-        selected.mode === 'review' || selected.mode === 'weak' ? selected.mode : 'category',
+    const [mode, setMode] = useState<Mode>(
+        modes.includes(selected.mode as Mode) ? (selected.mode as Mode) : 'category',
     );
     const reviews = exam ? reviewTotal(exam) : 0;
+    const bookmarks = exam ? exam.categories.reduce((sum, c) => sum + c.bookmark_count, 0) : 0;
 
     return (
         <AppLayout>
@@ -76,7 +78,7 @@ export default function Create({ exams, selected }: { exams: Exam[]; selected: S
                             </Section>
 
                             <Section title="出題のしかた" error={errors.mode}>
-                                <div className="grid gap-2 sm:grid-cols-3">
+                                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                                     <Option
                                         type="radio"
                                         name="mode"
@@ -105,11 +107,28 @@ export default function Create({ exams, selected }: { exams: Exam[]; selected: S
                                         label="苦手を優先"
                                         note="苦手なものほど出やすい"
                                     />
+                                    <Option
+                                        type="radio"
+                                        name="mode"
+                                        value="bookmarked"
+                                        checked={mode === 'bookmarked'}
+                                        onChange={() => setMode('bookmarked')}
+                                        disabled={bookmarks === 0}
+                                        label="見直す印の問題"
+                                        note={`印を付けた問題 ${bookmarks} 問`}
+                                    />
                                 </div>
                                 <p className="text-sm text-ink-muted">
-                                    {mode === 'weak'
-                                        ? '正答率の低い分野の問題、最後に間違えた問題、まだ解いていない問題ほど出やすくなります。'
-                                        : '間違えた問題は、そのあと 2 回続けて正解するまで復習の対象に残ります。'}
+                                    {
+                                        {
+                                            weak: '正答率の低い分野の問題、最後に間違えた問題、まだ解いていない問題ほど出やすくなります。',
+                                            bookmarked:
+                                                '「あとで見直す」印は、解答画面・問題の詳細・問題の一覧で付け外しできます。',
+                                            category:
+                                                '間違えた問題は、そのあと 2 回続けて正解するまで復習の対象に残ります。',
+                                            review: '間違えた問題は、そのあと 2 回続けて正解するまで復習の対象に残ります。',
+                                        }[mode]
+                                    }
                                 </p>
                             </Section>
 
@@ -125,11 +144,7 @@ export default function Create({ exams, selected }: { exams: Exam[]; selected: S
                                                 defaultChecked={c.questions_count > 0}
                                                 disabled={c.questions_count === 0}
                                                 label={c.name}
-                                                note={
-                                                    c.review_count > 0
-                                                        ? `${c.questions_count} 問、復習 ${c.review_count} 問`
-                                                        : `${c.questions_count} 問`
-                                                }
+                                                note={categoryNote(c)}
                                             />
                                         ))}
                                     </div>
@@ -189,6 +204,19 @@ function Option({ label, note, className = '', ...input }: OptionProps) {
             </span>
         </label>
     );
+}
+
+const modes = ['category', 'review', 'weak', 'bookmarked'] as const;
+type Mode = (typeof modes)[number];
+
+function categoryNote(c: Category) {
+    return [
+        `${c.questions_count} 問`,
+        c.review_count > 0 && `復習 ${c.review_count} 問`,
+        c.bookmark_count > 0 && `見直す印 ${c.bookmark_count} 問`,
+    ]
+        .filter(Boolean)
+        .join('、');
 }
 
 function total(exam: Exam) {

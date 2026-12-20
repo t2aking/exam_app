@@ -31,7 +31,7 @@ func (f *StartForm) Rules() validation.Rules {
 		),
 		rule.Field(&f.CategoryIDs, rule.Required.Message("分野を 1 つ以上選んでください。")),
 		rule.Field(&f.Count, rule.In(0, 10, 20).Message("出題数を選んでください。")),
-		rule.Field(&f.Mode, rule.In("", actions.ModeCategory, actions.ModeReview, actions.ModeWeak).Message("出題のしかたを選んでください。")),
+		rule.Field(&f.Mode, rule.In("", actions.ModeCategory, actions.ModeReview, actions.ModeWeak, actions.ModeBookmarked).Message("出題のしかたを選んでください。")),
 	)
 }
 
@@ -52,6 +52,10 @@ func Create(r *web.Request) *web.Response {
 		if err != nil {
 			return web.Fail(err)
 		}
+		bookmarks, err := actions.BookmarkCounts(r, exam.ID)
+		if err != nil {
+			return web.Fail(err)
+		}
 		setup := examSetup{ID: exam.ID, Name: exam.Name}
 		for _, c := range exam.Categories {
 			setup.Categories = append(setup.Categories, categorySetup{
@@ -59,6 +63,7 @@ func Create(r *web.Request) *web.Response {
 				Name:           c.Name,
 				QuestionsCount: *c.ActiveQuestionsCount,
 				ReviewCount:    reviews[c.ID],
+				BookmarkCount:  bookmarks[c.ID],
 			})
 		}
 		setups = append(setups, setup)
@@ -89,6 +94,7 @@ type categorySetup struct {
 	Name           string `json:"name"`
 	QuestionsCount int    `json:"questions_count"`
 	ReviewCount    int    `json:"review_count"`
+	BookmarkCount  int    `json:"bookmark_count"`
 }
 
 func Store(r *web.Request) *web.Response {
@@ -102,8 +108,11 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if len(practice.QuestionIDs) == 0 {
-		if practice.Mode == actions.ModeReview {
+		switch practice.Mode {
+		case actions.ModeReview:
 			return web.Invalid("mode", "選んだ分野には復習する問題がありません。")
+		case actions.ModeBookmarked:
+			return web.Invalid("mode", "選んだ分野には見直す印の付いた問題がありません。")
 		}
 
 		return web.Invalid("category_ids", "選んだ分野には出題できる問題がありません。")
@@ -115,11 +124,12 @@ func Store(r *web.Request) *web.Response {
 }
 
 type practiceQuestion struct {
-	ID       int64                 `json:"id"`
-	Category string                `json:"category"`
-	Format   models.QuestionFormat `json:"format"`
-	Body     string                `json:"body"`
-	Choices  []practiceChoice      `json:"choices"`
+	ID         int64                 `json:"id"`
+	Category   string                `json:"category"`
+	Format     models.QuestionFormat `json:"format"`
+	Body       string                `json:"body"`
+	Choices    []practiceChoice      `json:"choices"`
+	Bookmarked bool                  `json:"bookmarked"`
 }
 
 type practiceChoice struct {
@@ -172,7 +182,14 @@ func inOrder(questions []models.Question, ids []int64) []practiceQuestion {
 			rand.Shuffle(len(choices), func(a, b int) { choices[a], choices[b] = choices[b], choices[a] })
 		}
 
-		out = append(out, practiceQuestion{ID: q.ID, Category: q.Category.Name, Format: q.Format, Body: q.Body, Choices: choices})
+		out = append(out, practiceQuestion{
+			ID:         q.ID,
+			Category:   q.Category.Name,
+			Format:     q.Format,
+			Body:       q.Body,
+			Choices:    choices,
+			Bookmarked: q.BookmarkedAt != nil,
+		})
 	}
 
 	return out

@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 
 import Badge from '../../components/Badge';
+import BookmarkButton, { toggleBookmark } from '../../components/BookmarkButton';
 import { Button, ButtonLink } from '../../components/Button';
 import Card from '../../components/Card';
 import PageHeader from '../../components/PageHeader';
@@ -20,6 +21,7 @@ interface QuestionRow {
     accuracy: number | null;
     last_answered_on: string | null;
     retired: boolean;
+    bookmarked: boolean;
 }
 
 interface PageLink {
@@ -45,6 +47,7 @@ interface Filters {
     category: number;
     status: Status | '';
     retired: boolean;
+    bookmarked: boolean;
     q: string;
 }
 
@@ -66,7 +69,8 @@ const fieldClass =
 
 export default function Questions({ exam, categories, filters, questions }: Props) {
     const [form, setForm] = useState(filters);
-    const filtered = filters.category !== 0 || filters.status !== '' || filters.retired || filters.q !== '';
+    const filtered =
+        filters.category !== 0 || filters.status !== '' || filters.retired || filters.bookmarked || filters.q !== '';
 
     function search(e: FormEvent) {
         e.preventDefault();
@@ -143,6 +147,15 @@ export default function Questions({ exam, categories, filters, questions }: Prop
                         />
                         廃止した問題も含める
                     </label>
+                    <label className="flex items-center gap-2 py-2 text-sm">
+                        <input
+                            type="checkbox"
+                            className="accent-accent"
+                            checked={form.bookmarked}
+                            onChange={(e) => setForm({ ...form, bookmarked: e.target.checked })}
+                        />
+                        見直す印ありだけ
+                    </label>
                     <div className="flex gap-3">
                         <Button type="submit">絞り込む</Button>
                         {filtered && (
@@ -173,7 +186,10 @@ export default function Questions({ exam, categories, filters, questions }: Prop
                     <table className="w-full min-w-[44rem] text-left text-sm">
                         <thead className="border-y border-rule bg-paper whitespace-nowrap text-ink-muted">
                             <tr>
-                                <th className="py-2 pr-4 pl-6 font-medium">問題 ID</th>
+                                <th className="py-2 pr-2 pl-6 font-medium">
+                                    <span className="sr-only">見直す印</span>
+                                </th>
+                                <th className="py-2 pr-4 font-medium">問題 ID</th>
                                 <th className="py-2 pr-4 font-medium">問題文 / 分野</th>
                                 <th className="py-2 pr-4 font-medium">状態</th>
                                 <th className="py-2 pr-4 text-right font-medium">解答数</th>
@@ -184,7 +200,14 @@ export default function Questions({ exam, categories, filters, questions }: Prop
                         <tbody>
                             {questions.data.map((q) => (
                                 <tr key={q.id} className="border-b border-rule align-top last:border-0">
-                                    <td className="py-3 pr-4 pl-6 font-mono text-xs whitespace-nowrap">
+                                    <td className="py-2.5 pr-2 pl-6">
+                                        <BookmarkButton
+                                            compact
+                                            marked={q.bookmarked}
+                                            onClick={() => toggleBookmark(q.id, q.bookmarked)}
+                                        />
+                                    </td>
+                                    <td className="py-3 pr-4 font-mono text-xs whitespace-nowrap">
                                         <Link href={`/questions/${q.id}`} className="text-accent hover:underline">
                                             {q.external_id}
                                         </Link>
@@ -298,6 +321,7 @@ function query(form: Filters) {
         ...(form.category !== 0 && { category: form.category }),
         ...(form.status !== '' && { status: form.status }),
         ...(form.retired && { retired: 1 }),
+        ...(form.bookmarked && { bookmarked: 1 }),
     };
 }
 
