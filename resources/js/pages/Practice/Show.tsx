@@ -36,17 +36,25 @@ interface AnswerResult {
 }
 
 interface Outcome {
+    id: number;
+    body: string;
     category: string;
     correct: boolean;
 }
 
 interface Props {
+    id: string;
     exam: string;
-    mode: 'category' | 'review' | 'weak' | 'bookmarked';
+    mode: 'category' | 'review' | 'weak' | 'bookmarked' | 'retry';
     questions: Question[];
 }
 
-export default function Show({ exam, mode, questions }: Props) {
+// 解き直しなどで新しい回が始まったら、問題番号や結果を最初から数え直す
+export default function Show(props: Props) {
+    return <Practice key={props.id} {...props} />;
+}
+
+function Practice({ exam, mode, questions }: Props) {
     const [index, setIndex] = useState(0);
     const [selected, setSelected] = useState<string[]>([]);
     const [result, setResult] = useState<AnswerResult | null>(null);
@@ -83,7 +91,10 @@ export default function Show({ exam, mode, questions }: Props) {
         try {
             const response = await http.post('/practice/answers');
             setResult(response);
-            setOutcomes((current) => [...current, { category: question.category, correct: response.correct }]);
+            setOutcomes((current) => [
+                ...current,
+                { id: question.id, body: question.body, category: question.category, correct: response.correct },
+            ]);
         } catch {
             setFailed(true);
         }
@@ -280,7 +291,7 @@ function choiceStyle(checked: boolean, verdict: ChoiceReview | undefined) {
     return 'border-rule bg-surface hover:border-rule-strong';
 }
 
-const modeLabels = { review: '復習', weak: '苦手優先', bookmarked: '見直す印' };
+const modeLabels = { review: '復習', weak: '苦手優先', bookmarked: '見直す印', retry: '解き直し' };
 
 // 正誤を色だけでなく記号と言葉でも示す
 function Verdict({ correct, chosen }: { correct: boolean; chosen: boolean }) {
@@ -302,6 +313,8 @@ function Summary({ exam, outcomes }: { exam: string; outcomes: Outcome[] }) {
 
         return { name, total: inCategory.length, correct: inCategory.filter((o) => o.correct).length };
     });
+
+    const wrong = outcomes.filter((o) => !o.correct);
 
     return (
         <AppLayout width="narrow">
@@ -342,12 +355,51 @@ function Summary({ exam, outcomes }: { exam: string; outcomes: Outcome[] }) {
                 </table>
             </Card>
 
+            {wrong.length > 0 && (
+                <Card padded={false} className="overflow-hidden">
+                    <h2 className="px-5 pt-4 pb-2 text-sm font-bold">間違えた問題（{wrong.length} 問）</h2>
+                    <ul>
+                        {wrong.map((o) => (
+                            <li key={o.id} className="border-t border-rule">
+                                <a
+                                    href={`/questions/${o.id}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="flex items-start justify-between gap-4 px-5 py-3 text-sm hover:bg-accent-soft"
+                                >
+                                    <span className="flex flex-col gap-0.5">
+                                        <span className="line-clamp-2">{plain(o.body)}</span>
+                                        <span className="text-xs text-ink-faint">{o.category}</span>
+                                    </span>
+                                    <span className="shrink-0 text-ink-muted">詳細 ↗</span>
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                </Card>
+            )}
+
             <div className="flex flex-wrap gap-3">
-                <ButtonLink href="/practice/create">もう一度解く</ButtonLink>
+                {wrong.length > 0 && (
+                    <ButtonLink href="/practice/retries" method="post" as="button">
+                        間違えた問題を解き直す（{wrong.length} 問）
+                    </ButtonLink>
+                )}
+                <ButtonLink href="/practice/create" variant={wrong.length > 0 ? 'secondary' : 'primary'}>
+                    もう一度解く
+                </ButtonLink>
                 <ButtonLink href="/" variant="secondary">
                     ホームに戻る
                 </ButtonLink>
             </div>
         </AppLayout>
     );
+}
+
+// 一覧では Markdown の太字とコードの記号を外し、改行をまとめた 1 つの文として出す
+function plain(body: string) {
+    return body
+        .replace(/\*\*|`/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
 }

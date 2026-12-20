@@ -158,6 +158,7 @@ func Show(r *web.Request) *web.Response {
 	}
 
 	return inertia.Render("Practice/Show", inertia.Props{
+		"id":        practice.ID,
 		"exam":      exam.Name,
 		"mode":      practice.Mode,
 		"questions": inOrder(questions, practice.QuestionIDs),
