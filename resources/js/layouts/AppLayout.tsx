@@ -4,7 +4,11 @@ import type { ReactNode } from 'react';
 import type { SharedProps } from '../types';
 
 const navigation = [
-    { href: '/', label: 'ホーム', matches: (url: string) => url === '/' || url.startsWith('/exams/') },
+    {
+        href: '/',
+        label: 'ホーム',
+        matches: (url: string) => url === '/' || url.startsWith('/exams/') || url.startsWith('/questions/'),
+    },
     { href: '/practice/create', label: '問題を解く', matches: (url: string) => url.startsWith('/practice') },
     {
         href: '/question-imports/create',

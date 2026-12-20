@@ -30,6 +30,23 @@ func TestNeedsReview(t *testing.T) {
 	}
 }
 
+func TestReviewRemaining(t *testing.T) {
+	tests := map[string]int{
+		"":     0, // まだ解いていない
+		"o":    0,
+		"x":    2,
+		"xo":   1,
+		"xoo":  0,
+		"xoox": 2,
+	}
+
+	for history, want := range tests {
+		if got := models.ReviewRemaining(attempts(history)); got != want {
+			t.Errorf("ReviewRemaining(%q) = %d, want %d", history, got, want)
+		}
+	}
+}
+
 // attempts は "xoo" のような履歴（x: 不正解、o: 正解。古い順）から解答履歴を作る。
 func attempts(history string) []models.Attempt {
 	var out []models.Attempt

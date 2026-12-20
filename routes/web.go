@@ -14,6 +14,7 @@ import (
 	"app/handlers/practiceanswers"
 	"app/handlers/practices"
 	"app/handlers/questionimports"
+	"app/handlers/questions"
 	"app/handlers/sessions"
 )
 
@@ -29,6 +30,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 		route.Get("/exams/{exam}/stats", examstats.Show).Name("exams.stats")
 		route.Get("/exams/{exam}/questions", examquestions.Index).Name("exams.questions")
+		route.Get("/questions/{question}", questions.Show).Name("questions.show")
 
 		route.Get("/practice/create", practices.Create).Name("practice.create")
 		route.Post("/practice", practices.Store)
