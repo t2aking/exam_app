@@ -75,13 +75,7 @@ func LearningStatsFor(ctx context.Context, examID int64, now time.Time) (Learnin
 		return LearningStats{}, err
 	}
 
-	today := startOfDay(now)
-	days := dailyTallies(questions, today, StatsDays)
-	thisWeek := today.AddDate(0, 0, -daysSinceMonday(today))
-	weeks := make([]WeekStat, StatsWeeks)
-	for i := range weeks {
-		weeks[i].Start = thisWeek.AddDate(0, 0, 7*(i-StatsWeeks+1)).Format(time.DateOnly)
-	}
+	days, weeks := timeline(questions, now)
 
 	mastery := map[int64]*CategoryMastery{}
 	for _, c := range categories {
@@ -92,21 +86,9 @@ func LearningStatsFor(ctx context.Context, examID int64, now time.Time) (Learnin
 		m := mastery[q.CategoryID]
 		m.count(q)
 		m.add(tallyOf(q))
-
-		for _, a := range q.Attempts {
-			answer := tallyOfAttempt(a)
-			day := startOfDay(a.AnsweredAt)
-			week := day.AddDate(0, 0, -daysSinceMonday(day))
-			if i := StatsWeeks - 1 - daysBetween(week, thisWeek)/7; i >= 0 && i < StatsWeeks {
-				weeks[i].add(answer)
-			}
-		}
 	}
 
 	stats := LearningStats{Days: days, Weeks: weeks, Categories: make([]CategoryMastery, 0, len(categories))}
-	for i := range stats.Weeks {
-		stats.Weeks[i].Accuracy = stats.Weeks[i].Tally.Accuracy()
-	}
 	for _, c := range categories {
 		m := mastery[c.ID]
 		m.Accuracy = m.Tally.Accuracy()
@@ -114,6 +96,30 @@ func LearningStatsFor(ctx context.Context, examID int64, now time.Time) (Learnin
 	}
 
 	return stats, nil
+}
+
+// timeline は、now を含む直近 StatsDays 日の日ごとの解答数と、直近 StatsWeeks 週の週ごとの正答率を返す（どちらも古い順）。
+func timeline(questions []models.Question, now time.Time) ([]DayStat, []WeekStat) {
+	today := startOfDay(now)
+	thisWeek := today.AddDate(0, 0, -daysSinceMonday(today))
+	weeks := make([]WeekStat, StatsWeeks)
+	for i := range weeks {
+		weeks[i].Start = thisWeek.AddDate(0, 0, 7*(i-StatsWeeks+1)).Format(time.DateOnly)
+	}
+	for _, q := range questions {
+		for _, a := range q.Attempts {
+			day := startOfDay(a.AnsweredAt)
+			week := day.AddDate(0, 0, -daysSinceMonday(day))
+			if i := StatsWeeks - 1 - daysBetween(week, thisWeek)/7; i >= 0 && i < StatsWeeks {
+				weeks[i].add(tallyOfAttempt(a))
+			}
+		}
+	}
+	for i := range weeks {
+		weeks[i].Accuracy = weeks[i].Tally.Accuracy()
+	}
+
+	return dailyTallies(questions, today, StatsDays), weeks
 }
 
 // dailyTallies は today までの n 日分（古い順）の日ごとの解答数と正解数を返す。解答のない日も含める。

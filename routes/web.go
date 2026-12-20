@@ -19,6 +19,7 @@ import (
 	"app/handlers/questionnotes"
 	"app/handlers/questions"
 	"app/handlers/sessions"
+	"app/handlers/stats"
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
@@ -31,6 +32,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/", home.Show).Name("home")
 		route.Post("/logout", sessions.Destroy).Name("logout")
 
+		route.Get("/stats", stats.Show).Name("stats")
 		route.Get("/exams/{exam}/stats", examstats.Show).Name("exams.stats")
 		route.Get("/exams/{exam}/questions", examquestions.Index).Name("exams.questions")
 		route.Get("/questions/{question}", questions.Show).Name("questions.show")

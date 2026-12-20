@@ -3,10 +3,10 @@ import { Head } from '@inertiajs/react';
 import { ButtonLink } from '../../components/Button';
 import Card from '../../components/Card';
 import type { DayStat } from '../../components/charts/ActivityChart';
-import CalendarHeatmap from '../../components/charts/CalendarHeatmap';
 import { MasteryLegend, MasterySegments, type Mastery } from '../../components/charts/MasteryBar';
-import WeeklyAccuracyChart, { shortDate, type WeekStat } from '../../components/charts/WeeklyAccuracyChart';
+import type { WeekStat } from '../../components/charts/WeeklyAccuracyChart';
 import PageHeader from '../../components/PageHeader';
+import StudyTimeline, { percent } from '../../components/StudyTimeline';
 import AppLayout from '../../layouts/AppLayout';
 
 interface CategoryStat extends Mastery {
@@ -23,9 +23,6 @@ interface Props {
 }
 
 export default function Stats({ exam, stats }: Props) {
-    const studiedDays = stats.days.filter((d) => d.answered > 0).length;
-    const totalAnswered = stats.days.reduce((sum, d) => sum + d.answered, 0);
-
     return (
         <AppLayout>
             <Head title={`学習の記録 - ${exam.name}`} />
@@ -35,6 +32,9 @@ export default function Stats({ exam, stats }: Props) {
                 description={exam.name}
                 actions={
                     <>
+                        <ButtonLink href="/stats" variant="secondary">
+                            すべての試験
+                        </ButtonLink>
                         <ButtonLink href={`/exams/${exam.id}/questions`} variant="secondary">
                             問題の一覧
                         </ButtonLink>
@@ -45,48 +45,7 @@ export default function Stats({ exam, stats }: Props) {
                 }
             />
 
-            <dl className="grid grid-cols-3 gap-4">
-                <Figure label="この 1 年の解答数" value={`${totalAnswered} 問`} />
-                <Figure label="勉強した日数" value={`${studiedDays} 日`} />
-                <Figure label="今日まで続けて勉強した日数" value={`${streak(stats.days)} 日`} />
-            </dl>
-
-            <Card className="flex flex-col gap-4">
-                <h2 className="font-bold">日ごとの解答数（直近 1 年）</h2>
-                <CalendarHeatmap days={stats.days} />
-            </Card>
-
-            <Card className="flex flex-col gap-4">
-                <h2 className="font-bold">週ごとの正答率（直近 12 週）</h2>
-                {stats.weeks.every((w) => w.accuracy === null) ? (
-                    <Empty>この 12 週はまだ解答がありません</Empty>
-                ) : (
-                    <WeeklyAccuracyChart weeks={stats.weeks} />
-                )}
-                <details className="text-sm">
-                    <summary className="cursor-pointer text-ink-muted hover:text-ink">表で見る</summary>
-                    <table className="mt-2 w-full text-left">
-                        <thead className="border-b border-rule text-ink-muted">
-                            <tr>
-                                <th className="py-1.5 font-medium">週（月曜から）</th>
-                                <th className="py-1.5 text-right font-medium">解答数</th>
-                                <th className="py-1.5 text-right font-medium">正解数</th>
-                                <th className="py-1.5 text-right font-medium">正答率</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {stats.weeks.map((w) => (
-                                <tr key={w.start} className="border-b border-rule last:border-0">
-                                    <td className="py-1.5 tabular-nums">{shortDate(w.start)}</td>
-                                    <td className="py-1.5 text-right tabular-nums">{w.answered}</td>
-                                    <td className="py-1.5 text-right tabular-nums">{w.correct}</td>
-                                    <td className="py-1.5 text-right tabular-nums">{percent(w.accuracy)}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </details>
-            </Card>
+            <StudyTimeline days={stats.days} weeks={stats.weeks} />
 
             <Card className="flex flex-col gap-4">
                 <div className="flex flex-col gap-1">
@@ -163,36 +122,6 @@ export default function Stats({ exam, stats }: Props) {
     );
 }
 
-function Figure({ label, value }: { label: string; value: string }) {
-    return (
-        <div className="flex flex-col rounded-md border border-rule bg-surface px-5 py-4">
-            <dt className="text-sm text-ink-muted">{label}</dt>
-            <dd className="text-xl font-bold tabular-nums">{value}</dd>
-        </div>
-    );
-}
-
-function Empty({ children }: { children: string }) {
-    return (
-        <div className="flex h-32 items-center justify-center rounded-sm border border-dashed border-rule text-sm text-ink-faint">
-            {children}
-        </div>
-    );
-}
-
-// 今日（まだ解いていなければ昨日）からさかのぼって、続けて解答した日数
-function streak(days: DayStat[]) {
-    let i = days.length - 1;
-    if (i >= 0 && days[i].answered === 0) i--;
-    let count = 0;
-    while (i >= 0 && days[i].answered > 0) {
-        count++;
-        i--;
-    }
-
-    return count;
-}
-
 function byWeakness(categories: CategoryStat[]) {
     return [...categories].sort((a, b) => {
         if (a.accuracy === null) return 1;
@@ -200,8 +129,4 @@ function byWeakness(categories: CategoryStat[]) {
 
         return a.accuracy - b.accuracy;
     });
-}
-
-function percent(accuracy: number | null) {
-    return accuracy === null ? '—' : `${Math.round(accuracy * 100)}%`;
 }
