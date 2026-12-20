@@ -14,9 +14,10 @@ import (
 
 // 出題モード。
 const (
-	ModeCategory = "category" // 分野を指定して出題
-	ModeReview   = "review"   // 復習対象（models.NeedsReview）だけを出題
-	ModeWeak     = "weak"     // 苦手なものほど選ばれやすく出題（weakness.go）
+	ModeCategory   = "category"   // 分野を指定して出題
+	ModeReview     = "review"     // 復習対象（models.NeedsReview）だけを出題
+	ModeWeak       = "weak"       // 苦手なものほど選ばれやすく出題（weakness.go）
+	ModeBookmarked = "bookmarked" // 「あとで見直す」印の付いた問題だけを出題
 )
 
 // Practice は 1 回分の出題。HTTP セッションに入れて、解答を受け付ける問題を決める。
@@ -61,6 +62,11 @@ func StartPractice(ctx context.Context, examID int64, categoryIDs []int64, limit
 	}
 
 	query := activeQuestions(examID, categoryIDs).InRandomOrder()
+	if mode != ModeBookmarked {
+		mode = ModeCategory
+	} else {
+		query = query.WhereNotNull("bookmarked_at")
+	}
 	if limit > 0 {
 		query = query.Limit(limit)
 	}
@@ -69,7 +75,22 @@ func StartPractice(ctx context.Context, examID int64, categoryIDs []int64, limit
 		return Practice{}, err
 	}
 
-	return Practice{ExamID: examID, Mode: ModeCategory, QuestionIDs: ids}, nil
+	return Practice{ExamID: examID, Mode: mode, QuestionIDs: ids}, nil
+}
+
+// BookmarkCounts は、試験の分野ごとの「あとで見直す」印の付いた問題数を返す。廃止した問題は数えない。
+func BookmarkCounts(ctx context.Context, examID int64) (map[int64]int, error) {
+	categoryIDs, err := activeQuestions(examID, nil).WhereNotNull("bookmarked_at").Pluck[int64](ctx, "category_id")
+	if err != nil {
+		return nil, err
+	}
+
+	counts := map[int64]int{}
+	for _, id := range categoryIDs {
+		counts[id]++
+	}
+
+	return counts, nil
 }
 
 // ReviewQuestionIDs は、試験の指定した分野（空なら全分野）の復習対象の問題を返す。

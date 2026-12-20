@@ -2,6 +2,7 @@ import { Head, useHttp } from '@inertiajs/react';
 import { useCallback, useEffect, useState } from 'react';
 
 import Badge from '../../components/Badge';
+import BookmarkButton from '../../components/BookmarkButton';
 import { Button, ButtonLink } from '../../components/Button';
 import Card from '../../components/Card';
 import Markdown from '../../components/Markdown';
@@ -18,6 +19,7 @@ interface Question {
     format: 'single' | 'multiple';
     body: string;
     choices: Choice[];
+    bookmarked: boolean;
 }
 
 interface ChoiceReview {
@@ -40,7 +42,7 @@ interface Outcome {
 
 interface Props {
     exam: string;
-    mode: 'category' | 'review' | 'weak';
+    mode: 'category' | 'review' | 'weak' | 'bookmarked';
     questions: Question[];
 }
 
@@ -50,6 +52,10 @@ export default function Show({ exam, mode, questions }: Props) {
     const [result, setResult] = useState<AnswerResult | null>(null);
     const [outcomes, setOutcomes] = useState<Outcome[]>([]);
     const [failed, setFailed] = useState(false);
+    const [bookmarks, setBookmarks] = useState<Record<number, boolean>>(() =>
+        Object.fromEntries(questions.map((q) => [q.id, q.bookmarked])),
+    );
+    const bookmarkHttp = useHttp<Record<string, never>, { bookmarked: boolean }>({});
     const http = useHttp<{ question_id: number; choice_keys: string[] }, AnswerResult>({
         question_id: 0,
         choice_keys: [],
@@ -83,6 +89,19 @@ export default function Show({ exam, mode, questions }: Props) {
         }
     }, [http, question, result, selected]);
 
+    const toggleBookmark = useCallback(async () => {
+        if (bookmarkHttp.processing) return;
+        const id = question.id;
+        const marked = !bookmarks[id];
+        setBookmarks((current) => ({ ...current, [id]: marked }));
+        try {
+            const url = `/questions/${id}/bookmark`;
+            await (marked ? bookmarkHttp.post(url) : bookmarkHttp.delete(url));
+        } catch {
+            setBookmarks((current) => ({ ...current, [id]: !marked }));
+        }
+    }, [bookmarkHttp, bookmarks, question]);
+
     const next = useCallback(() => {
         if (!result) return;
         setResult(null);
@@ -98,6 +117,9 @@ export default function Show({ exam, mode, questions }: Props) {
             if (Number.isInteger(number) && number >= 1 && number <= question.choices.length) {
                 event.preventDefault();
                 toggle(question.choices[number - 1].key);
+            } else if (event.key === 'b' || event.key === 'B') {
+                event.preventDefault();
+                void toggleBookmark();
             } else if (event.key === 'Enter') {
                 event.preventDefault();
                 if (result) next();
@@ -108,7 +130,7 @@ export default function Show({ exam, mode, questions }: Props) {
         window.addEventListener('keydown', onKeyDown);
 
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, [answer, finished, next, question, result, toggle]);
+    }, [answer, finished, next, question, result, toggle, toggleBookmark]);
 
     if (finished) {
         return <Summary exam={exam} outcomes={outcomes} />;
@@ -124,13 +146,20 @@ export default function Show({ exam, mode, questions }: Props) {
             <div className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-ink-muted">
                     <span className="flex items-center gap-2">
-                        {mode !== 'category' && <Badge tone="caution">{mode === 'review' ? '復習' : '苦手優先'}</Badge>}
+                        {mode !== 'category' && <Badge tone="caution">{modeLabels[mode]}</Badge>}
                         {exam}
                         <span aria-hidden="true">／</span>
                         {question.category}
                     </span>
-                    <span className="font-medium text-ink tabular-nums">
-                        問 {index + 1} / {questions.length}
+                    <span className="flex items-center gap-4">
+                        <BookmarkButton
+                            marked={bookmarks[question.id]}
+                            onClick={() => void toggleBookmark()}
+                            title="B キーでも付け外しできます"
+                        />
+                        <span className="font-medium text-ink tabular-nums">
+                            問 {index + 1} / {questions.length}
+                        </span>
                     </span>
                 </div>
                 <div
@@ -231,7 +260,7 @@ export default function Show({ exam, mode, questions }: Props) {
             ) : (
                 <div className="flex items-center justify-end gap-3">
                     <span className="text-xs text-ink-faint">
-                        1〜{question.choices.length} キーで選び、Enter キーで回答
+                        1〜{question.choices.length} キーで選び、Enter キーで回答（B キーで見直す印）
                     </span>
                     <Button onClick={() => void answer()} disabled={selected.length === 0 || http.processing}>
                         回答する
@@ -250,6 +279,8 @@ function choiceStyle(checked: boolean, verdict: ChoiceReview | undefined) {
 
     return 'border-rule bg-surface hover:border-rule-strong';
 }
+
+const modeLabels = { review: '復習', weak: '苦手優先', bookmarked: '見直す印' };
 
 // 正誤を色だけでなく記号と言葉でも示す
 function Verdict({ correct, chosen }: { correct: boolean; chosen: boolean }) {

@@ -16,6 +16,8 @@ type QuestionDetail struct {
 	Explanation     *string        `json:"explanation"`
 	Choices         []ChoiceDetail `json:"choices"`
 	Retired         bool           `json:"retired"`
+	Bookmarked      bool           `json:"bookmarked"`
+	Note            *string        `json:"note"`
 	Status          string         `json:"status"`
 	ReviewRemaining int            `json:"review_remaining"`
 	Accuracy        *float64       `json:"accuracy"`
@@ -70,6 +72,8 @@ func DetailOf(q models.Question) (QuestionDetail, []AttemptDetail) {
 		Explanation:     q.Explanation,
 		Choices:         make([]ChoiceDetail, len(q.Choices)),
 		Retired:         q.RetiredAt != nil,
+		Bookmarked:      q.BookmarkedAt != nil,
+		Note:            q.Note,
 		Status:          StatusOf(q),
 		ReviewRemaining: models.ReviewRemaining(q.Attempts),
 		Accuracy:        tally.Accuracy(),

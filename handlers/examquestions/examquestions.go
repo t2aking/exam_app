@@ -48,10 +48,11 @@ func Index(r *web.Request) *web.Response {
 	from := min(page.Offset(), len(rows))
 	to := min(from+page.Size, len(rows))
 	questions := pagination.New(rows[from:to], len(rows), page).Appends(url.Values{
-		"category": {categoryParam(filter.CategoryID)},
-		"status":   {filter.Status},
-		"retired":  {retiredParam(filter.Retired)},
-		"q":        {filter.Search},
+		"category":   {categoryParam(filter.CategoryID)},
+		"status":     {filter.Status},
+		"retired":    {flagParam(filter.Retired)},
+		"bookmarked": {flagParam(filter.Bookmarked)},
+		"q":          {filter.Search},
 	})
 
 	options := make([]map[string]any, len(categories))
@@ -75,8 +76,8 @@ func categoryParam(id int64) string {
 	return strconv.FormatInt(id, 10)
 }
 
-func retiredParam(retired bool) string {
-	if retired {
+func flagParam(on bool) string {
+	if on {
 		return "1"
 	}
 
