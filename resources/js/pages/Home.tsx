@@ -34,7 +34,17 @@ export default function Home({ exams }: { exams: ExamSummary[] }) {
         <AppLayout>
             <Head title="ホーム" />
 
-            <PageHeader title="ホーム" description="試験ごとの正答率と、復習が必要な問題の数です。" />
+            <PageHeader
+                title="ホーム"
+                description="試験ごとの正答率と、復習が必要な問題の数です。"
+                actions={
+                    exams.length > 0 && (
+                        <ButtonLink href="/stats" variant="secondary">
+                            すべての試験の学習の記録
+                        </ButtonLink>
+                    )
+                }
+            />
 
             {exams.length === 0 ? (
                 <Card className="flex flex-col items-start gap-3">

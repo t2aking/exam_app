@@ -11,6 +11,11 @@ const navigation = [
     },
     { href: '/practice/create', label: '問題を解く', matches: (url: string) => url.startsWith('/practice') },
     {
+        href: '/stats',
+        label: '学習の記録',
+        matches: (url: string) => url === '/stats',
+    },
+    {
         href: '/question-imports/create',
         label: '問題の取り込み',
         matches: (url: string) => url.startsWith('/question-imports'),
